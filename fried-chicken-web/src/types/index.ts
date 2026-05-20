@@ -1,0 +1,211 @@
+// ── Enums ─────────────────────────────────────────────────────────────────────
+export type Role = 'USER' | 'ADMIN';
+export type UserStatus = 'ACTIVE' | 'LOCKED';
+export type OrderType = 'DELIVERY' | 'PICKUP';
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'PENDING_CONFIRMATION'
+  | 'PREPARING'
+  | 'COMPLETED'
+  | 'CANCELLED';
+export type PaymentMethod = 'VIETQR';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED';
+export type ItemType = 'PRODUCT_VARIANT' | 'COMBO';
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  defaultAddress?: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  phone?: string;
+  defaultAddress?: string;
+}
+
+export interface AuthUser {
+  id: number;
+  fullName: string;
+  email: string;
+  phone?: string;
+  defaultAddress?: string;
+  role: Role;
+  status: UserStatus;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
+
+// ── Menu ──────────────────────────────────────────────────────────────────────
+export interface Category {
+  id: number;
+  name: string;
+  description?: string;
+  isActive: boolean;
+}
+
+export interface Product {
+  id: number;
+  categoryId: number;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  isAvailable: boolean;
+  avgRating?: number;
+}
+
+export interface ProductVariant {
+  id: number;
+  sellableItemId: number;
+  productId: number;
+  size: string;
+  sauce: string;
+  price: number;
+}
+
+export interface ComboItem {
+  productId: number;
+  productName: string;
+  quantity: number;
+}
+
+export interface Combo {
+  id: number;
+  sellableItemId: number;
+  name: string;
+  description?: string;
+  price: number;
+  imageUrl?: string;
+  isAvailable: boolean;
+  avgRating?: number;
+  items?: ComboItem[];
+}
+
+// ── Cart ──────────────────────────────────────────────────────────────────────
+export interface CartItem {
+  id: number;
+  sellableItemId: number;
+  itemType: ItemType;
+  itemName: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface Cart {
+  id: number;
+  items: CartItem[];
+  subtotal: number;
+}
+
+export interface AddCartItemRequest {
+  sellableItemId: number;
+  quantity: number;
+}
+
+// ── Voucher ───────────────────────────────────────────────────────────────────
+export interface DeliveryZone {
+  id: number;
+  name: string;
+  shippingFee: number;
+  isActive: boolean;
+}
+
+export interface VoucherValidateResponse {
+  code: string;
+  discountPercent: number;
+  discountAmount: number;
+}
+
+// ── Order ─────────────────────────────────────────────────────────────────────
+export interface CreateOrderRequest {
+  orderType: OrderType;
+  deliveryZoneId?: number;
+  deliveryAddress?: string;
+  voucherCode?: string;
+}
+
+export interface OrderItemDto {
+  id: number;
+  sellableItemId: number;
+  itemNameSnapshot: string;
+  itemTypeSnapshot: ItemType;
+  unitPriceSnapshot: number;
+  quantity: number;
+  lineTotal: number;
+  rating?: number;
+}
+
+export interface Order {
+  id: number;
+  status: OrderStatus;
+  orderType: OrderType;
+  subtotal: number;
+  discountAmount: number;
+  shippingFee: number;
+  finalAmount: number;
+  deliveryAddress?: string;
+  deliveryZoneNameSnapshot?: string;
+  createdAt: string;
+  items: OrderItemDto[];
+}
+
+// ── Payment ───────────────────────────────────────────────────────────────────
+export interface VietQRConfig {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  template: string;
+}
+
+export interface PaymentDto {
+  id: number;
+  orderId: number;
+  method: PaymentMethod;
+  amount: number;
+  status: PaymentStatus;
+  transactionCode?: string;
+  paidAt?: string;
+  vietQRConfig?: VietQRConfig;
+}
+
+// ── Rating ────────────────────────────────────────────────────────────────────
+export interface CreateRatingRequest {
+  orderItemId: number;
+  star: number;
+}
+
+// ── Admin ─────────────────────────────────────────────────────────────────────
+export interface AdminUser {
+  id: number;
+  fullName: string;
+  email: string;
+  phone?: string;
+  role: Role;
+  status: UserStatus;
+  createdAt: string;
+}
+
+export interface RevenueReport {
+  period: string;
+  totalRevenue: number;
+  orderCount: number;
+}
+
+export interface TopSellingItem {
+  sellableItemId: number;
+  itemName: string;
+  itemType: ItemType;
+  totalQuantitySold: number;
+}
