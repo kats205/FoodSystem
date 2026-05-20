@@ -55,3 +55,16 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+
+.agent
+AGENT.md
+
+# Backend secrets
+FriedChicken.Api/appsettings.Development.json
+
+# Frontend
+fried-chicken-web/node_modules/
+fried-chicken-web/dist/
+fried-chicken-web/.env
+fried-chicken-web/.env.local
