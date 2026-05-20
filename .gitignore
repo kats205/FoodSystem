@@ -59,6 +59,7 @@ nunit-*.xml
 
 .agent
 AGENT.md
+.artifacts/
 
 # Backend secrets
 FriedChicken.Api/appsettings.Development.json
