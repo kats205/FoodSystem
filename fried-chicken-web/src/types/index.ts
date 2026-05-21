@@ -63,6 +63,7 @@ export interface Product {
   imageUrl?: string;
   isAvailable: boolean;
   avgRating?: number;
+  variants?: ProductVariant[];
 }
 
 export interface ProductVariant {
@@ -96,15 +97,19 @@ export interface Combo {
 export interface CartItem {
   id: number;
   sellableItemId: number;
-  itemType: ItemType;
   itemName: string;
-  price: number;
+  itemType: ItemType;
+  size?: string;
+  sauce?: string;
+  imageUrl?: string;
+  unitPrice: number;
   quantity: number;
   lineTotal: number;
 }
 
 export interface Cart {
   id: number;
+  userId: number;
   items: CartItem[];
   subtotal: number;
 }
@@ -123,7 +128,7 @@ export interface DeliveryZone {
 }
 
 export interface VoucherValidateResponse {
-  code: string;
+  voucherId: number;
   discountPercent: number;
   discountAmount: number;
 }
@@ -166,6 +171,8 @@ export interface VietQRConfig {
   bankCode: string;
   accountNumber: string;
   accountName: string;
+  amount: number;
+  addInfo: string;
   template: string;
 }
 
@@ -177,7 +184,7 @@ export interface PaymentDto {
   status: PaymentStatus;
   transactionCode?: string;
   paidAt?: string;
-  vietQRConfig?: VietQRConfig;
+  vietQR?: VietQRConfig;
 }
 
 // ── Rating ────────────────────────────────────────────────────────────────────
@@ -200,7 +207,7 @@ export interface AdminUser {
 export interface RevenueReport {
   period: string;
   totalRevenue: number;
-  orderCount: number;
+  totalOrders: number;
 }
 
 export interface TopSellingItem {
@@ -208,4 +215,5 @@ export interface TopSellingItem {
   itemName: string;
   itemType: ItemType;
   totalQuantitySold: number;
+  totalRevenue: number;
 }
