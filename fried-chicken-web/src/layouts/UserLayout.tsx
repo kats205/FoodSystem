@@ -2,6 +2,7 @@ import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { ShoppingCart, User, LogOut, UtensilsCrossed } from 'lucide-react';
 import { clearAuth, getStoredUser } from '../utils/auth';
 import { useCart } from '../hooks/useCart';
+import { NotificationBell } from '../components/common/NotificationBell';
 
 export function UserLayout() {
   const navigate = useNavigate();
@@ -39,6 +40,7 @@ export function UserLayout() {
         <div className="flex items-center gap-3">
           {user ? (
             <>
+              <NotificationBell />
               {/* Cart with badge */}
               <Link to="/cart" className="relative p-2 rounded-full hover:bg-gray-100 transition-colors" id="navbar-cart-link">
                 <ShoppingCart size={22} style={{ color: 'var(--color-text-primary)' }} />
