@@ -32,13 +32,23 @@ public class OrderCleanupBackgroundService : BackgroundService
             {
                 await CleanupExpiredOrdersAsync(stoppingToken);
             }
+            catch (OperationCanceledException)
+            {
+                // App shutdown — bình thường, thoát vòng lặp
+                break;
+            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occurred executing order cleanup.");
+                try { _logger.LogError(ex, "Error occurred executing order cleanup."); }
+                catch (ObjectDisposedException) { /* Logger disposed khi shutdown */ }
             }
 
-            // Chờ 1 phút rồi chạy lại
-            await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+            try
+            {
+                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+            }
+            catch (OperationCanceledException) { break; }
+
         }
 
         _logger.LogInformation("OrderCleanupBackgroundService is stopping.");
@@ -48,12 +58,18 @@ public class OrderCleanupBackgroundService : BackgroundService
     {
         using var scope = _serviceProvider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<FriedChickenDbContext>();
+        var notificationService = scope.ServiceProvider.GetRequiredService<INotificationService>();
 
         var expiryTime = DateTime.UtcNow.AddMinutes(-10);
 
         var expiredOrders = await context.Orders
             .Include(o => o.Payment)
-            .Where(o => o.Status == "PENDING_PAYMENT" && o.CreatedAt <= expiryTime)
+            .Where(o => o.Status == "PENDING_PAYMENT"
+                && o.OrderType == "DELIVERY"
+                && o.CreatedAt <= expiryTime
+                && o.Payment != null
+                && o.Payment.Method == "VIETQR"
+                && o.Payment.Status == "PENDING")
             .ToListAsync(cancellationToken);
 
         if (!expiredOrders.Any())
@@ -85,6 +101,12 @@ public class OrderCleanupBackgroundService : BackgroundService
         }
 
         await context.SaveChangesAsync(cancellationToken);
+
+        foreach (var order in expiredOrders)
+        {
+            await notificationService.CreateAsync(order.UserId, "Thanh toán quá hạn", $"Đơn #{order.Id} đã bị hủy vì quá thời gian chờ thanh toán.", "PAYMENT_EXPIRED", "ORDER", order.Id, cancellationToken);
+        }
+
         _logger.LogInformation($"Successfully cancelled {expiredOrders.Count} expired orders.");
     }
 }
