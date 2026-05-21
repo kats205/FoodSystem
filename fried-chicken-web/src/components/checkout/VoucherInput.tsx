@@ -19,6 +19,7 @@ export function VoucherInput({ subtotal, onApply }: Props) {
     setLoading(true);
     try {
       const res = await orderApi.validateVoucher(code.trim(), subtotal);
+      res.code = code.trim();
       setApplied(res);
       onApply(res);
       toast.success(`Áp dụng voucher thành công! Giảm ${res.discountAmount.toLocaleString('vi-VN')}đ`);

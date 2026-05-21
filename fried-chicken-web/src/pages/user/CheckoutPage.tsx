@@ -4,6 +4,7 @@ import { Truck, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { orderApi } from '../../api/orderApi';
 import { useCart } from '../../hooks/useCart';
+import { useAuth } from '../../hooks/useAuth';
 import { DeliveryZoneSelect } from '../../components/checkout/DeliveryZoneSelect';
 import { VoucherInput } from '../../components/checkout/VoucherInput';
 import { OrderSummary } from '../../components/checkout/OrderSummary';
@@ -16,11 +17,25 @@ type OrderType = 'DELIVERY' | 'PICKUP';
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { cart, isLoading } = useCart();
+  const { user } = useAuth();
+  
   const [orderType, setOrderType] = useState<OrderType>('DELIVERY');
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZone | null>(null);
-  const [address, setAddress] = useState('');
+  const [address, setAddress] = useState(user?.defaultAddress ?? '');
   const [voucher, setVoucher] = useState<VoucherValidateResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Strip zone name from the address field when zone changes
+  const handleZoneSelect = (zone: DeliveryZone) => {
+    setDeliveryZone(zone);
+    setAddress((prev) => {
+      // Remove trailing zone name variants (e.g. ", Thủ Đức" or "Thủ Đức")
+      const stripped = prev
+        .replace(new RegExp(`,?\\s*${zone.name}\\s*$`, 'i'), '')
+        .trim();
+      return stripped;
+    });
+  };
 
   if (isLoading) return <LoadingSpinner text="Đang tải..." />;
   if (!cart || cart.items.length === 0) {
@@ -49,16 +64,24 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
     try {
+      // Build full address: user's street address + zone name appended
+      const streetAddress = address.trim();
+      const fullAddress = deliveryZone && !streetAddress.toLowerCase().includes(deliveryZone.name.toLowerCase())
+        ? `${streetAddress}, ${deliveryZone.name}`
+        : streetAddress;
       const order = await orderApi.checkout({
         orderType,
         deliveryZoneId: orderType === 'DELIVERY' ? deliveryZone!.id : undefined,
-        deliveryAddress: orderType === 'DELIVERY' ? address.trim() : undefined,
-        voucherId: voucher?.voucherId,
+        deliveryAddress: orderType === 'DELIVERY' ? fullAddress : undefined,
+        voucherCode: voucher?.code,
       });
       navigate(`/payment/${order.id}`);
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: string } }).response?.data;
-      toast.error(typeof msg === 'string' ? msg : 'Đặt hàng thất bại, vui lòng thử lại');
+      const data = (err as { response?: { data?: unknown } }).response?.data;
+      let msg = 'Đặt hàng thất bại, vui lòng thử lại';
+      if (typeof data === 'string') msg = data;
+      else if (data && typeof data === 'object' && 'title' in data) msg = (data as { title: string }).title;
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -110,17 +133,31 @@ export default function CheckoutPage() {
           {/* Delivery zone + address */}
           {orderType === 'DELIVERY' && (
             <>
-              <DeliveryZoneSelect selected={deliveryZone} onSelect={setDeliveryZone} />
+              <DeliveryZoneSelect selected={deliveryZone} onSelect={handleZoneSelect} />
               <div>
                 <label htmlFor="checkout-address" className="form-label">Địa chỉ giao hàng</label>
-                <input
-                  id="checkout-address"
-                  type="text"
-                  className="form-input"
-                  placeholder="Số nhà, đường, phường/xã..."
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    id="checkout-address"
+                    type="text"
+                    className="form-input"
+                    placeholder="Số nhà, đường, phường/xã..."
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    style={{ paddingRight: deliveryZone ? `${deliveryZone.name.length * 9 + 20}px` : undefined }}
+                  />
+                  {deliveryZone && (
+                    <span
+                      style={{
+                        position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)',
+                        fontSize: '0.85rem', color: 'var(--color-text-secondary)',
+                        pointerEvents: 'none', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      , {deliveryZone.name}
+                    </span>
+                  )}
+                </div>
               </div>
             </>
           )}
