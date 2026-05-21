@@ -3,6 +3,7 @@ using FriedChicken.Api.Helpers;
 using FriedChicken.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FriedChicken.Api.Controllers;
 
@@ -18,6 +19,18 @@ public class CheckoutController : ControllerBase
     {
         _voucherService = voucherService;
         _checkoutService = checkoutService;
+    }
+
+    [HttpGet("/api/delivery-zones")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetDeliveryZones([FromServices] FriedChicken.Api.Data.FriedChickenDbContext context)
+    {
+        var zones = await context.DeliveryZones
+            .Where(z => z.IsActive)
+            .OrderBy(z => z.ShippingFee).ThenBy(z => z.Name)
+            .Select(z => new { z.Id, z.Name, z.ShippingFee, z.IsActive })
+            .ToListAsync();
+        return Ok(zones);
     }
 
     [HttpPost("validate-voucher")]
@@ -47,6 +60,16 @@ public class CheckoutController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return BadRequest(ex.Message);
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex)
+        {
+            // Unwrap SQL trigger errors (e.g. [51004] item_type_snapshot mismatch)
+            var inner = ex.InnerException?.Message ?? ex.Message;
+            return BadRequest(inner);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, ex.InnerException?.Message ?? ex.Message);
         }
     }
 }

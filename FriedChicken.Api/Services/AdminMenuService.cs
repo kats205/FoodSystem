@@ -24,6 +24,13 @@ public interface IAdminMenuService
 
     Task<Voucher> CreateVoucherAsync(CreateVoucherRequest request);
     Task<Voucher> UpdateVoucherAsync(long id, CreateVoucherRequest request);
+
+    Task<List<Category>> GetCategoriesAsync();
+    Task<List<Product>> GetProductsAsync();
+    Task<List<ProductVariant>> GetProductVariantsAsync(long? productId);
+    Task<List<Combo>> GetCombosAsync();
+    Task<List<DeliveryZone>> GetDeliveryZonesAsync();
+    Task<List<Voucher>> GetVouchersAsync();
 }
 
 public class AdminMenuService : IAdminMenuService
@@ -100,7 +107,7 @@ public class AdminMenuService : IAdminMenuService
         {
             var sellableItem = new SellableItem
             {
-                ItemType = "PRODUCT",
+                ItemType = "PRODUCT_VARIANT",
                 IsActive = true
             };
             _context.SellableItems.Add(sellableItem);
@@ -288,4 +295,21 @@ public class AdminMenuService : IAdminMenuService
         await _context.SaveChangesAsync();
         return voucher;
     }
+
+    public Task<List<Category>> GetCategoriesAsync() => _context.Categories.ToListAsync();
+    
+    public Task<List<Product>> GetProductsAsync() => _context.Products.ToListAsync();
+    
+    public Task<List<ProductVariant>> GetProductVariantsAsync(long? productId)
+    {
+        var query = _context.ProductVariants.AsQueryable();
+        if (productId.HasValue) query = query.Where(v => v.ProductId == productId.Value);
+        return query.ToListAsync();
+    }
+    
+    public Task<List<Combo>> GetCombosAsync() => _context.Combos.Include(c => c.ComboItems).ToListAsync();
+    
+    public Task<List<DeliveryZone>> GetDeliveryZonesAsync() => _context.DeliveryZones.ToListAsync();
+    
+    public Task<List<Voucher>> GetVouchersAsync() => _context.Vouchers.ToListAsync();
 }

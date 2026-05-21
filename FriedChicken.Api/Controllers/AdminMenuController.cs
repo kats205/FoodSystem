@@ -17,6 +17,24 @@ public class AdminMenuController : ControllerBase
         _adminService = adminService;
     }
 
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories() => Ok(await _adminService.GetCategoriesAsync());
+
+    [HttpGet("products")]
+    public async Task<IActionResult> GetProducts() => Ok(await _adminService.GetProductsAsync());
+
+    [HttpGet("product-variants")]
+    public async Task<IActionResult> GetProductVariants([FromQuery] long? productId) => Ok(await _adminService.GetProductVariantsAsync(productId));
+
+    [HttpGet("combos")]
+    public async Task<IActionResult> GetCombos() => Ok(await _adminService.GetCombosAsync());
+
+    [HttpGet("delivery-zones")]
+    public async Task<IActionResult> GetDeliveryZones() => Ok(await _adminService.GetDeliveryZonesAsync());
+
+    [HttpGet("vouchers")]
+    public async Task<IActionResult> GetVouchers() => Ok(await _adminService.GetVouchersAsync());
+
     [HttpPost("categories")]
     public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryRequest request)
     {

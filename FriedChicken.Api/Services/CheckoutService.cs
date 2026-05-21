@@ -60,7 +60,7 @@ public class CheckoutService : ICheckoutService
                     {
                         SellableItemId = item.SellableItemId,
                         ItemNameSnapshot = variant.Product.Name + (string.IsNullOrEmpty(variant.Size) ? "" : $" ({variant.Size})"),
-                        ItemTypeSnapshot = "PRODUCT",
+                        ItemTypeSnapshot = "PRODUCT_VARIANT",
                         UnitPriceSnapshot = variant.Price,
                         Quantity = item.Quantity
                     });
@@ -138,7 +138,7 @@ public class CheckoutService : ICheckoutService
             _context.OrderStatusHistories.Add(new OrderStatusHistory
             {
                 OrderId = order.Id,
-                OldStatus = "NEW",
+                OldStatus = null,
                 NewStatus = "PENDING_PAYMENT",
                 ChangedByUserId = userId,
                 ChangedByRole = "USER",

@@ -165,7 +165,7 @@ public class CartService : ICartService
 
             if (variants.TryGetValue(item.SellableItemId, out var variant))
             {
-                itemDto.ItemType = "PRODUCT";
+                itemDto.ItemType = "PRODUCT_VARIANT";
                 itemDto.ItemName = variant.Product.Name;
                 itemDto.Size = variant.Size;
                 itemDto.Sauce = variant.Sauce;
