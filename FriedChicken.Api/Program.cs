@@ -82,6 +82,7 @@ builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IRatingService, RatingService>();
 builder.Services.AddScoped<IAdminReportService, AdminReportService>();
+builder.Services.AddHostedService<OrderCleanupBackgroundService>();
 
 var app = builder.Build();
 
