@@ -7,12 +7,20 @@ import { UserLayout } from './layouts/UserLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { LoadingSpinner } from './components/common/LoadingSpinner';
 
-// ── Sprint A: Auth + Menu (real pages) ────────────────────────────────────────
+// ── Sprint A: Auth + Menu ────────────────────────────────────────────────────
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const MenuPage = lazy(() => import('./pages/user/MenuPage'));
 const ProductDetailPage = lazy(() => import('./pages/user/ProductDetailPage'));
 const ComboDetailPage = lazy(() => import('./pages/user/ComboDetailPage'));
+
+// ── Sprint B: Cart + Checkout + Payment + Orders + Profile ───────────────────
+const CartPage = lazy(() => import('./pages/user/CartPage'));
+const CheckoutPage = lazy(() => import('./pages/user/CheckoutPage'));
+const PaymentPage = lazy(() => import('./pages/user/PaymentPage'));
+const OrdersPage = lazy(() => import('./pages/user/OrdersPage'));
+const OrderDetailPage = lazy(() => import('./pages/user/OrderDetailPage'));
+const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 
 // ── Sprint B & C: Placeholders (will be replaced) ────────────────────────────
 const Placeholder = ({ name }: { name: string }) => (
@@ -53,12 +61,12 @@ export default function App() {
 
               {/* Protected user routes */}
               <Route element={<AuthGuard />}>
-                <Route path="/cart" element={<Placeholder name="Giỏ hàng" />} />
-                <Route path="/checkout" element={<Placeholder name="Thanh toán" />} />
-                <Route path="/payment/:orderId" element={<Placeholder name="QR VietQR" />} />
-                <Route path="/orders" element={<Placeholder name="Đơn hàng của tôi" />} />
-                <Route path="/orders/:id" element={<Placeholder name="Chi tiết đơn hàng" />} />
-                <Route path="/profile" element={<Placeholder name="Hồ sơ" />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/checkout" element={<CheckoutPage />} />
+                <Route path="/payment/:orderId" element={<PaymentPage />} />
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/orders/:id" element={<OrderDetailPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
               </Route>
             </Route>
 

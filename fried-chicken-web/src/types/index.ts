@@ -139,14 +139,15 @@ export interface CreateOrderRequest {
   deliveryZoneId?: number;
   deliveryAddress?: string;
   voucherCode?: string;
+  voucherId?: number;
 }
 
 export interface OrderItemDto {
   id: number;
-  sellableItemId: number;
-  itemNameSnapshot: string;
-  itemTypeSnapshot: ItemType;
-  unitPriceSnapshot: number;
+  sellableItemId?: number;
+  snapshotName: string;
+  itemType: ItemType;
+  unitPrice: number;
   quantity: number;
   lineTotal: number;
   rating?: number;
@@ -163,7 +164,8 @@ export interface Order {
   deliveryAddress?: string;
   deliveryZoneNameSnapshot?: string;
   createdAt: string;
-  items: OrderItemDto[];
+  paymentId?: number;
+  orderItems?: OrderItemDto[];
 }
 
 // ── Payment ───────────────────────────────────────────────────────────────────
@@ -184,13 +186,13 @@ export interface PaymentDto {
   status: PaymentStatus;
   transactionCode?: string;
   paidAt?: string;
-  vietQR?: VietQRConfig;
+  vietQR: VietQRConfig;
 }
 
 // ── Rating ────────────────────────────────────────────────────────────────────
 export interface CreateRatingRequest {
-  orderItemId: number;
-  star: number;
+  sellableItemId: number;
+  rating: number;
 }
 
 // ── Admin ─────────────────────────────────────────────────────────────────────
