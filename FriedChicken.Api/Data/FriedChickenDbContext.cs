@@ -34,6 +34,8 @@ public partial class FriedChickenDbContext : DbContext
 
     public virtual DbSet<OrderItem> OrderItems { get; set; }
 
+    public virtual DbSet<Notification> Notifications { get; set; }
+
     public virtual DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
 
     public virtual DbSet<Payment> Payments { get; set; }
@@ -428,6 +430,45 @@ public partial class FriedChickenDbContext : DbContext
                 .HasForeignKey(d => d.SellableItemId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_order_items_sellable_items");
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_notifications");
+
+            entity.ToTable("notifications");
+
+            entity.HasIndex(e => new { e.UserId, e.IsRead, e.CreatedAt }, "ix_notifications_user_unread").IsDescending(false, false, true);
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(0)
+                .HasDefaultValueSql("(sysutcdatetime())")
+                .HasColumnName("created_at");
+            entity.Property(e => e.IsRead)
+                .HasDefaultValue(false)
+                .HasColumnName("is_read");
+            entity.Property(e => e.Message)
+                .HasMaxLength(1000)
+                .HasColumnName("message");
+            entity.Property(e => e.ReferenceId).HasColumnName("reference_id");
+            entity.Property(e => e.ReferenceType)
+                .HasMaxLength(30)
+                .IsUnicode(false)
+                .HasColumnName("reference_type");
+            entity.Property(e => e.Title)
+                .HasMaxLength(200)
+                .HasColumnName("title");
+            entity.Property(e => e.Type)
+                .HasMaxLength(50)
+                .IsUnicode(false)
+                .HasColumnName("type");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Notifications)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_notifications_users");
         });
 
         modelBuilder.Entity<OrderStatusHistory>(entity =>
@@ -849,9 +890,16 @@ public partial class FriedChickenDbContext : DbContext
             entity.Property(e => e.EndsAt)
                 .HasPrecision(0)
                 .HasColumnName("ends_at");
+            entity.Property(e => e.MaxDiscountAmount)
+                .HasColumnType("decimal(18, 2)")
+                .HasColumnName("max_discount_amount");
             entity.Property(e => e.MinOrderAmount)
                 .HasColumnType("decimal(18, 2)")
                 .HasColumnName("min_order_amount");
+            entity.Property(e => e.ShippingDiscountPercent)
+                .HasColumnType("decimal(5, 2)")
+                .HasDefaultValue(0m)
+                .HasColumnName("shipping_discount_percent");
             entity.Property(e => e.StartsAt)
                 .HasPrecision(0)
                 .HasColumnName("starts_at");

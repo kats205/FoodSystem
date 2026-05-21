@@ -39,7 +39,7 @@ public class CheckoutController : ControllerBase
         var userId = CurrentUserHelper.GetUserId(User);
         try
         {
-            var result = await _voucherService.ValidateVoucherAsync(userId, request.Code, request.Subtotal);
+            var result = await _voucherService.ValidateVoucherAsync(userId, request.Code, request.OrderType, request.DeliveryZoneId);
             return Ok(result);
         }
         catch (InvalidOperationException ex)

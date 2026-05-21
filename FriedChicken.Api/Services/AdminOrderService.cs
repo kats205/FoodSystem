@@ -16,10 +16,14 @@ public interface IAdminOrderService
 public class AdminOrderService : IAdminOrderService
 {
     private readonly FriedChickenDbContext _context;
+    private readonly IRefundService _refundService;
+    private readonly INotificationService _notificationService;
 
-    public AdminOrderService(FriedChickenDbContext context)
+    public AdminOrderService(FriedChickenDbContext context, IRefundService refundService, INotificationService notificationService)
     {
         _context = context;
+        _refundService = refundService;
+        _notificationService = notificationService;
     }
 
     public async Task<List<OrderDto>> GetOrdersAsync(string? status, string? orderType, DateTime? fromDate, DateTime? toDate)
@@ -27,22 +31,19 @@ public class AdminOrderService : IAdminOrderService
         var query = _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Voucher)
+            .Include(o => o.Payment)
             .AsQueryable();
 
         if (!string.IsNullOrEmpty(status))
             query = query.Where(o => o.Status == status);
-
         if (!string.IsNullOrEmpty(orderType))
             query = query.Where(o => o.OrderType == orderType);
-
         if (fromDate.HasValue)
             query = query.Where(o => o.CreatedAt >= fromDate.Value);
-
         if (toDate.HasValue)
             query = query.Where(o => o.CreatedAt <= toDate.Value);
 
         var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
-
         return orders.Select(MapToDto).ToList();
     }
 
@@ -51,26 +52,32 @@ public class AdminOrderService : IAdminOrderService
         var order = await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Voucher)
+            .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.Id == orderId);
 
-        if (order == null) return null;
-        return MapToDto(order);
+        return order == null ? null : MapToDto(order);
     }
 
     public async Task<bool> UpdateOrderStatusAsync(long adminUserId, long orderId, string newStatus)
     {
         var order = await _context.Orders.FindAsync(orderId);
-        if (order == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+        if (order == null)
+            throw new KeyNotFoundException("Order not found.");
 
         var oldStatus = order.Status;
+        var isValidTransition =
+            // DINE_IN flow
+            oldStatus == "PENDING_CONFIRMATION" && newStatus == "PREPARING"
+            || oldStatus == "PREPARING" && newStatus == "READY"
+            || oldStatus == "READY" && newStatus == "COMPLETED"
+            // DELIVERY flow
+            || oldStatus == "CONFIRMED" && newStatus == "PREPARING"
+            || oldStatus == "PREPARING" && newStatus == "DELIVERING"
+            || oldStatus == "DELIVERING" && newStatus == "COMPLETED";
 
-        // Rule validation
-        bool isValidTransition = false;
-        if (oldStatus == "PENDING_CONFIRMATION" && newStatus == "PREPARING") isValidTransition = true;
-        if (oldStatus == "PREPARING" && newStatus == "COMPLETED") isValidTransition = true;
 
         if (!isValidTransition)
-            throw new InvalidOperationException($"Không thể chuyển trạng thái từ {oldStatus} sang {newStatus}.");
+            throw new InvalidOperationException($"Cannot move order from {oldStatus} to {newStatus}.");
 
         order.Status = newStatus;
         order.UpdatedAt = DateTime.UtcNow;
@@ -82,10 +89,11 @@ public class AdminOrderService : IAdminOrderService
             NewStatus = newStatus,
             ChangedByUserId = adminUserId,
             ChangedByRole = "ADMIN",
-            Reason = $"Admin cập nhật trạng thái lên {newStatus}"
+            Reason = $"Admin updated order status to {newStatus}"
         });
 
         await _context.SaveChangesAsync();
+        await _notificationService.CreateAsync(order.UserId, "Cập nhật đơn hàng", $"Đơn #{order.Id} đã chuyển sang trạng thái {FormatStatus(newStatus)}.", "ORDER_STATUS", "ORDER", order.Id);
         return true;
     }
 
@@ -95,12 +103,14 @@ public class AdminOrderService : IAdminOrderService
             .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.Id == orderId);
 
-        if (order == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+        if (order == null)
+            throw new KeyNotFoundException("Order not found.");
 
         var oldStatus = order.Status;
+        if (oldStatus != "PENDING_CONFIRMATION" && oldStatus != "CONFIRMED"
+            && oldStatus != "PREPARING" && oldStatus != "DELIVERING")
+            throw new InvalidOperationException($"Cannot cancel order in status {oldStatus}.");
 
-        if (oldStatus != "PENDING_CONFIRMATION" && oldStatus != "PREPARING")
-            throw new InvalidOperationException($"Không thể hủy đơn hàng ở trạng thái {oldStatus}.");
 
         order.Status = "CANCELLED";
         order.CancelReason = reason;
@@ -108,11 +118,7 @@ public class AdminOrderService : IAdminOrderService
         order.CancelledAt = DateTime.UtcNow;
         order.UpdatedAt = DateTime.UtcNow;
 
-        if (order.Payment != null)
-        {
-            order.Payment.Status = "CANCELLED";
-            order.Payment.UpdatedAt = DateTime.UtcNow;
-        }
+        var refundCreated = await _refundService.ApplyCancelPaymentRulesAsync(order, adminUserId, reason);
 
         _context.OrderStatusHistories.Add(new OrderStatusHistory
         {
@@ -125,10 +131,16 @@ public class AdminOrderService : IAdminOrderService
         });
 
         await _context.SaveChangesAsync();
+
+        if (refundCreated)
+        {
+            await _notificationService.CreateAsync(order.UserId, "Đang chờ hoàn tiền", $"Yêu cầu hoàn tiền cho đơn #{order.Id} đang chờ xử lý.", "REFUND_PENDING", "ORDER", order.Id);
+        }
+
         return true;
     }
 
-    private OrderDto MapToDto(Order order)
+    private static OrderDto MapToDto(Order order)
     {
         return new OrderDto
         {
@@ -143,7 +155,10 @@ public class AdminOrderService : IAdminOrderService
             DeliveryZoneNameSnapshot = order.DeliveryZoneNameSnapshot,
             DeliveryAddress = order.DeliveryAddress,
             VoucherCode = order.Voucher?.Code,
-            CreatedAt = order.CreatedAt,
+            PaymentId = order.Payment?.Id,
+            PaymentStatus = order.Payment?.Status,
+
+            CreatedAt = AsUtc(order.CreatedAt),
             Items = order.OrderItems.Select(i => new OrderItemDto
             {
                 Id = i.Id,
@@ -156,4 +171,17 @@ public class AdminOrderService : IAdminOrderService
             }).ToList()
         };
     }
+
+    private static DateTime AsUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+    private static string FormatStatus(string status) => status switch
+    {
+        "PENDING_PAYMENT" => "chờ thanh toán",
+        "PENDING_CONFIRMATION" => "chờ xác nhận",
+        "PREPARING" => "đang chuẩn bị",
+        "COMPLETED" => "hoàn thành",
+        "CANCELLED" => "đã hủy",
+        _ => status
+    };
 }

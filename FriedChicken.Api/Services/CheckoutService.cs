@@ -14,11 +14,13 @@ public class CheckoutService : ICheckoutService
 {
     private readonly FriedChickenDbContext _context;
     private readonly IVoucherService _voucherService;
+    private readonly INotificationService _notificationService;
 
-    public CheckoutService(FriedChickenDbContext context, IVoucherService voucherService)
+    public CheckoutService(FriedChickenDbContext context, IVoucherService voucherService, INotificationService notificationService)
     {
         _context = context;
         _voucherService = voucherService;
+        _notificationService = notificationService;
     }
 
     public async Task<OrderDto> CheckoutAsync(long userId, CreateOrderRequest request)
@@ -26,26 +28,27 @@ public class CheckoutService : ICheckoutService
         using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
+            if (request.OrderType != "DELIVERY" && request.OrderType != "PICKUP")
+                throw new InvalidOperationException("Invalid order type.");
+
             var user = await _context.Users.FindAsync(userId);
             if (user == null || user.Status != "ACTIVE")
-                throw new InvalidOperationException("Tài khoản không hợp lệ hoặc đã bị khóa.");
+                throw new InvalidOperationException("User is inactive or invalid.");
 
             var cart = await _context.Carts
                 .Include(c => c.CartItems)
                 .FirstOrDefaultAsync(c => c.UserId == userId);
 
             if (cart == null || !cart.CartItems.Any())
-                throw new InvalidOperationException("Giỏ hàng của bạn đang trống.");
+                throw new InvalidOperationException("Cart is empty.");
 
             var sellableIds = cart.CartItems.Select(ci => ci.SellableItemId).ToList();
-            
             var variants = await _context.ProductVariants
                 .Include(v => v.Product)
-                .Where(v => sellableIds.Contains(v.SellableItemId))
+                .Where(v => sellableIds.Contains(v.SellableItemId) && v.DeletedAt == null)
                 .ToDictionaryAsync(v => v.SellableItemId);
-
             var combos = await _context.Combos
-                .Where(c => sellableIds.Contains(c.SellableItemId))
+                .Where(c => sellableIds.Contains(c.SellableItemId) && c.DeletedAt == null)
                 .ToDictionaryAsync(c => c.SellableItemId);
 
             decimal subtotal = 0;
@@ -79,17 +82,19 @@ public class CheckoutService : ICheckoutService
                 }
                 else
                 {
-                    throw new InvalidOperationException("Có sản phẩm trong giỏ hàng không tồn tại hoặc đã bị xóa.");
+                    throw new InvalidOperationException("Cart contains an unavailable item.");
                 }
             }
 
             decimal discountAmount = 0;
+            decimal? discountedShippingFee = null;
             long? voucherId = null;
 
-            if (!string.IsNullOrEmpty(request.VoucherCode))
+            if (!string.IsNullOrWhiteSpace(request.VoucherCode))
             {
-                var validationResult = await _voucherService.ValidateVoucherAsync(userId, request.VoucherCode, subtotal);
+                var validationResult = await _voucherService.ValidateVoucherAsync(userId, request.VoucherCode, request.OrderType, request.DeliveryZoneId, subtotal);
                 discountAmount = validationResult.DiscountAmount;
+                discountedShippingFee = validationResult.ShippingFeeAfterDiscount;
                 voucherId = validationResult.VoucherId;
             }
 
@@ -99,50 +104,49 @@ public class CheckoutService : ICheckoutService
             if (request.OrderType == "DELIVERY")
             {
                 if (!request.DeliveryZoneId.HasValue)
-                    throw new InvalidOperationException("Vui lòng chọn khu vực giao hàng.");
-                if (string.IsNullOrEmpty(request.DeliveryAddress))
-                    throw new InvalidOperationException("Vui lòng nhập địa chỉ giao hàng.");
+                    throw new InvalidOperationException("Delivery zone is required.");
+                if (string.IsNullOrWhiteSpace(request.DeliveryAddress))
+                    throw new InvalidOperationException("Delivery address is required.");
 
                 var zone = await _context.DeliveryZones.FindAsync(request.DeliveryZoneId.Value);
                 if (zone == null || !zone.IsActive)
-                    throw new InvalidOperationException("Khu vực giao hàng không hợp lệ.");
+                    throw new InvalidOperationException("Delivery zone is invalid.");
 
-                shippingFee = zone.ShippingFee;
+                shippingFee = discountedShippingFee ?? zone.ShippingFee;
                 zoneName = zone.Name;
             }
 
             var order = new Order
             {
                 UserId = userId,
-                Status = "PENDING_PAYMENT",
+                Status = request.OrderType == "DELIVERY" ? "PENDING_PAYMENT" : "PENDING_CONFIRMATION",
                 OrderType = request.OrderType,
                 Subtotal = subtotal,
                 DiscountAmount = discountAmount,
                 ShippingFee = shippingFee,
-                DeliveryZoneId = request.DeliveryZoneId,
+                DeliveryZoneId = request.OrderType == "DELIVERY" ? request.DeliveryZoneId : null,
                 DeliveryZoneNameSnapshot = zoneName,
                 DeliveryAddress = request.OrderType == "DELIVERY" ? request.DeliveryAddress : null,
                 VoucherId = voucherId
             };
 
             _context.Orders.Add(order);
-            await _context.SaveChangesAsync(); // Cần save để lấy Order.Id và FinalAmount computed
+            await _context.SaveChangesAsync();
 
             foreach (var item in orderItems)
             {
                 item.OrderId = order.Id;
                 _context.OrderItems.Add(item);
             }
-            
-            // Log history
+
             _context.OrderStatusHistories.Add(new OrderStatusHistory
             {
                 OrderId = order.Id,
                 OldStatus = null,
-                NewStatus = "PENDING_PAYMENT",
+                NewStatus = order.Status,
                 ChangedByUserId = userId,
                 ChangedByRole = "USER",
-                Reason = "Tạo đơn hàng mới"
+                Reason = "Order created"
             });
 
             if (voucherId.HasValue)
@@ -156,26 +160,28 @@ public class CheckoutService : ICheckoutService
                 });
             }
 
-            // Xóa cart items
             _context.CartItems.RemoveRange(cart.CartItems);
-
             await _context.SaveChangesAsync();
 
-            // Refresh order từ DB để lấy computed FinalAmount
             await _context.Entry(order).ReloadAsync();
 
             var payment = new Payment
             {
                 OrderId = order.Id,
-                Method = "VIETQR",
+                Method = request.OrderType == "DELIVERY" ? "VIETQR" : "PAY_AT_STORE",
                 Status = "PENDING",
                 Amount = order.FinalAmount ?? 0
             };
-            
+
             _context.Payments.Add(payment);
             await _context.SaveChangesAsync();
-            
+
             await transaction.CommitAsync();
+
+            if (request.OrderType == "DELIVERY")
+            {
+                await _notificationService.CreateAsync(userId, "Chờ thanh toán", $"Đơn #{order.Id} đang chờ thanh toán VietQR.", "PAYMENT_PENDING", "ORDER", order.Id);
+            }
 
             return await MapToDtoAsync(order.Id);
         }
@@ -191,6 +197,7 @@ public class CheckoutService : ICheckoutService
         var order = await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Voucher)
+            .Include(o => o.Payment)
             .FirstAsync(o => o.Id == orderId);
 
         return new OrderDto
@@ -206,7 +213,8 @@ public class CheckoutService : ICheckoutService
             DeliveryZoneNameSnapshot = order.DeliveryZoneNameSnapshot,
             DeliveryAddress = order.DeliveryAddress,
             VoucherCode = order.Voucher?.Code,
-            CreatedAt = order.CreatedAt,
+            PaymentId = order.Payment?.Id,
+            CreatedAt = AsUtc(order.CreatedAt),
             Items = order.OrderItems.Select(i => new OrderItemDto
             {
                 Id = i.Id,
@@ -219,4 +227,7 @@ public class CheckoutService : ICheckoutService
             }).ToList()
         };
     }
+
+    private static DateTime AsUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
