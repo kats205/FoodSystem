@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -105,4 +106,114 @@ body {
   padding: 1.5rem;
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* ── Form Inputs ──────────────────────────────────────────────────────────────── */
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  transition: border-color 0.2s ease;
+  outline: none;
+  letter-spacing: -0.01em;
+}
+.form-input:focus { border-color: var(--color-border-focus); }
+.form-input::placeholder { color: var(--color-text-secondary); }
+.form-input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 0.375rem;
+  letter-spacing: -0.01em;
+}
+
+.form-error {
+  font-size: 0.8125rem;
+  color: var(--color-error);
+  margin-top: 0.25rem;
+}
+
+/* ── Status Badges ────────────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.badge-pending { background: #FEF3C7; color: #92400E; }
+.badge-confirmed { background: #DBEAFE; color: #1E40AF; }
+.badge-preparing { background: #E0E7FF; color: #3730A3; }
+.badge-completed { background: #D1FAE5; color: #065F46; }
+.badge-cancelled { background: #FEE2E2; color: #991B1B; }
+.badge-paid { background: #D1FAE5; color: #065F46; }
+.badge-failed { background: #FEE2E2; color: #991B1B; }
+.badge-active { background: #D1FAE5; color: #065F46; }
+.badge-locked { background: #FEE2E2; color: #991B1B; }
+
+/* ── Table ────────────────────────────────────────────────────────────────────── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.data-table th {
+  text-align: left;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border-bottom: 2px solid var(--color-border);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+.data-table tbody tr:hover { background: rgba(0,0,0,0.02); }
+
+/* ── Button Variants ──────────────────────────────────────────────────────────── */
+.btn-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  background-color: var(--color-error); color: white;
+  border: 1px solid var(--color-error); border-radius: var(--radius-pill);
+  padding: 10px 24px; font-size: 1rem; font-weight: 600;
+  letter-spacing: -0.01em; cursor: pointer; transition: all 0.2s ease;
+}
+.btn-danger:hover { opacity: 0.9; }
+.btn-danger:active { transform: scale(0.95); }
+
+.btn-sm { padding: 6px 16px; font-size: 0.8125rem; }
+
+.btn-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--color-border); background: var(--color-surface);
+  color: var(--color-text-primary); cursor: pointer; transition: all 0.2s ease;
+}
+.btn-icon:hover { background: rgba(0,0,0,0.04); }
+.btn-icon:active { transform: scale(0.95); }
+
+/* ── Feature Band ─────────────────────────────────────────────────────────────── */
+.feature-band {
+  background-color: var(--color-brand-dark);
+  color: var(--color-text-on-dark);
+  padding: 3rem 1.5rem;
+}
+.feature-band .text-soft { color: var(--color-text-on-dark-soft); }
+
+/* ── Image Fade In ────────────────────────────────────────────────────────────── */
+.img-fade { opacity: 0; transition: opacity 0.3s ease-in; }
+.img-fade.loaded { opacity: 1; }
+
+

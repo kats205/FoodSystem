@@ -7,7 +7,7 @@ const axiosClient = axios.create({
 
 // Inject JWT token on every request
 axiosClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('fc_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -19,8 +19,8 @@ axiosClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      localStorage.removeItem('fc_token');
+      localStorage.removeItem('fc_user');
       window.location.href = '/login';
     }
     return Promise.reject(error);
