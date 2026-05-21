@@ -1,6 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { ShoppingCart, User, LogOut, UtensilsCrossed } from 'lucide-react';
-import { clearAuth, getStoredUser } from '../../utils/auth';
+import { clearAuth, getStoredUser } from '../utils/auth';
 
 export function UserLayout() {
   const navigate = useNavigate();

@@ -3,7 +3,7 @@ import {
   LayoutDashboard, ShoppingBag, Users, Tag, Truck,
   BarChart2, UtensilsCrossed, LogOut, ChevronRight,
 } from 'lucide-react';
-import { clearAuth } from '../../utils/auth';
+import { clearAuth } from '../utils/auth';
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
