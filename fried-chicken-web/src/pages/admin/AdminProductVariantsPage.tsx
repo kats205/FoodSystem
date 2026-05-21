@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil } from 'lucide-react';
+import { Plus, Pencil, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { Pagination } from '../../components/common/Pagination';
 import type { ProductVariant } from '../../types';
 
 interface VarForm { productId: string; size: string; sauce: string; price: string; isAvailable: boolean; }
 const EMPTY = (pid: string): VarForm => ({ productId: pid, size: '', sauce: '', price: '', isAvailable: true });
 
 export default function AdminProductVariantsPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const productId = searchParams.get('productId') ?? '';
   const qc = useQueryClient();
@@ -19,12 +21,17 @@ export default function AdminProductVariantsPage() {
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [form, setForm] = useState<VarForm>(EMPTY(productId));
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: products = [] } = useQuery({ queryKey: ['admin-products'], queryFn: adminMenuApi.getProducts });
   const { data: variants = [], isLoading } = useQuery({
     queryKey: ['admin-variants', productId],
     queryFn: () => adminMenuApi.getVariants(productId ? Number(productId) : undefined),
   });
+
+  const totalPages = Math.ceil(variants.length / itemsPerPage);
+  const currentVariants = variants.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY(productId)); setOpen(true); };
   const openEdit = (v: ProductVariant) => {
@@ -58,6 +65,14 @@ export default function AdminProductVariantsPage() {
 
   return (
     <div>
+      <button 
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-2 mb-4 text-sm font-medium transition-colors hover:opacity-70"
+        style={{ color: 'var(--color-text-secondary)' }}
+      >
+        <ArrowLeft size={16} />
+        Trở lại
+      </button>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý biến thể</h1>
@@ -71,7 +86,7 @@ export default function AdminProductVariantsPage() {
           <table>
             <thead><tr><th>Món ăn</th><th>Size</th><th>Nước sốt</th><th>Giá</th><th></th></tr></thead>
             <tbody>
-              {variants.map((v) => (
+              {currentVariants.map((v) => (
                 <tr key={v.id}>
                   <td style={{ color: 'var(--color-text-secondary)' }}>{prodName(v.productId) ?? '—'}</td>
                   <td className="font-semibold">{v.size ?? '—'}</td>
@@ -83,6 +98,10 @@ export default function AdminProductVariantsPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa biến thể' : 'Thêm biến thể'}>

@@ -19,7 +19,7 @@ export default function ProfilePage() {
         defaultAddress: user.defaultAddress ?? '',
       });
     }
-  }, [user]);
+  }, [user?.fullName, user?.phone, user?.defaultAddress]);
 
   const set = (field: keyof UpdateProfileRequest) =>
     (e: React.ChangeEvent<HTMLInputElement>) =>

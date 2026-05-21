@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { Pagination } from '../../components/common/Pagination';
 import type { Combo } from '../../types';
 
 interface ComboItemForm { productId: string; quantity: string; }
@@ -13,13 +15,19 @@ const EMPTY: ComboForm = { name: '', description: '', price: '', imageUrl: '', i
 
 export default function AdminCombosPage() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Combo | null>(null);
   const [form, setForm] = useState<ComboForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: combos = [], isLoading } = useQuery({ queryKey: ['admin-combos'], queryFn: adminMenuApi.getCombos });
   const { data: products = [] } = useQuery({ queryKey: ['admin-products'], queryFn: adminMenuApi.getProducts });
+
+  const totalPages = Math.ceil(combos.length / itemsPerPage);
+  const currentCombos = combos.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (c: Combo) => {
@@ -57,6 +65,14 @@ export default function AdminCombosPage() {
 
   return (
     <div>
+      <button 
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-2 mb-4 text-sm font-medium transition-colors hover:opacity-70"
+        style={{ color: 'var(--color-text-secondary)' }}
+      >
+        <ArrowLeft size={16} />
+        Trở lại
+      </button>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý Combo</h1>
         <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm combo</button>
@@ -67,7 +83,7 @@ export default function AdminCombosPage() {
           <table>
             <thead><tr><th>Tên combo</th><th>Giá</th><th>Số món</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
-              {combos.map((c) => (
+              {currentCombos.map((c) => (
                 <tr key={c.id}>
                   <td>
                     <div className="flex items-center gap-3">
@@ -85,6 +101,10 @@ export default function AdminCombosPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa combo' : 'Thêm combo'}>

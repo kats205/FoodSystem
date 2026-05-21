@@ -1,14 +1,24 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import {
   LayoutDashboard, ShoppingBag, Users, Tag, Truck,
-  BarChart2, UtensilsCrossed, LogOut, ChevronRight,
+  BarChart2, UtensilsCrossed, LogOut, ChevronRight, ChevronDown
 } from 'lucide-react';
 import { clearAuth } from '../utils/auth';
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'Đơn hàng' },
-  { to: '/admin/products', icon: UtensilsCrossed, label: 'Thực đơn' },
+  { 
+    icon: UtensilsCrossed, 
+    label: 'Thực đơn',
+    subItems: [
+      { to: '/admin/categories', label: 'Danh mục' },
+      { to: '/admin/products', label: 'Món ăn' },
+      { to: '/admin/product-variants', label: 'Biến thể' },
+      { to: '/admin/combos', label: 'Combo' },
+    ]
+  },
   { to: '/admin/vouchers', icon: Tag, label: 'Voucher' },
   { to: '/admin/delivery-zones', icon: Truck, label: 'Khu vực giao hàng' },
   { to: '/admin/users', icon: Users, label: 'Người dùng' },
@@ -17,6 +27,21 @@ const NAV_ITEMS = [
 
 export function AdminLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [openDropdowns, setOpenDropdowns] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Auto open dropdown if child is active
+    NAV_ITEMS.forEach(item => {
+      if (item.subItems && item.subItems.some(sub => location.pathname.startsWith(sub.to))) {
+        setOpenDropdowns(prev => prev.includes(item.label) ? prev : [...prev, item.label]);
+      }
+    });
+  }, [location.pathname]);
+
+  const toggleDropdown = (label: string) => {
+    setOpenDropdowns(prev => prev.includes(label) ? prev.filter(l => l !== label) : [...prev, label]);
+  };
 
   const handleLogout = () => {
     clearAuth();
@@ -34,24 +59,71 @@ export function AdminLayout() {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                  isActive
-                    ? 'bg-white/20 text-white'
-                    : 'text-white/70 hover:bg-white/10 hover:text-white'
-                }`
-              }
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-              <ChevronRight size={14} className="ml-auto opacity-50" />
-            </NavLink>
-          ))}
+        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto custom-scrollbar">
+          {NAV_ITEMS.map((item) => {
+            if (item.subItems) {
+              const isOpen = openDropdowns.includes(item.label);
+              const isActiveGroup = item.subItems.some(sub => location.pathname.startsWith(sub.to));
+              
+              return (
+                <div key={item.label}>
+                  <button
+                    onClick={() => toggleDropdown(item.label)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                      isActiveGroup && !isOpen
+                        ? 'bg-white/10 text-white'
+                        : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <item.icon size={18} />
+                    <span>{item.label}</span>
+                    {isOpen ? (
+                      <ChevronDown size={14} className="ml-auto opacity-70" />
+                    ) : (
+                      <ChevronRight size={14} className="ml-auto opacity-50" />
+                    )}
+                  </button>
+                  
+                  {isOpen && (
+                    <div className="mt-1 mb-1 space-y-1 pl-9 pr-2">
+                      {item.subItems.map(sub => (
+                        <NavLink
+                          key={sub.to}
+                          to={sub.to}
+                          className={({ isActive }) =>
+                            `block px-3 py-2 rounded-md text-sm transition-all ${
+                              isActive
+                                ? 'bg-white/20 text-white font-semibold'
+                                : 'text-white/60 hover:bg-white/10 hover:text-white'
+                            }`
+                          }
+                        >
+                          {sub.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <NavLink
+                key={item.to!}
+                to={item.to!}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-white/20 text-white'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`
+                }
+              >
+                <item.icon size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="px-3 py-4 border-t border-white/10">

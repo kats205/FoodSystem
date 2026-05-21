@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Settings } from 'lucide-react';
+import { Plus, Pencil, Settings, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { Pagination } from '../../components/common/Pagination';
 import type { Product } from '../../types';
 
 interface ProdForm { categoryId: string; name: string; description: string; imageUrl: string; isAvailable: boolean; }
@@ -18,9 +19,14 @@ export default function AdminProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<ProdForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: products = [], isLoading } = useQuery({ queryKey: ['admin-products'], queryFn: adminMenuApi.getProducts });
   const { data: categories = [] } = useQuery({ queryKey: ['admin-categories'], queryFn: adminMenuApi.getCategories });
+
+  const totalPages = Math.ceil(products.length / itemsPerPage);
+  const currentProducts = products.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (p: Product) => {
@@ -47,6 +53,14 @@ export default function AdminProductsPage() {
 
   return (
     <div>
+      <button 
+        onClick={() => navigate(-1)}
+        className="flex items-center gap-2 mb-4 text-sm font-medium transition-colors hover:opacity-70"
+        style={{ color: 'var(--color-text-secondary)' }}
+      >
+        <ArrowLeft size={16} />
+        Trở lại
+      </button>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý món ăn</h1>
         <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm món ăn</button>
@@ -59,7 +73,7 @@ export default function AdminProductsPage() {
               <tr><th>Tên món</th><th>Danh mục</th><th>Trạng thái</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
-              {products.map((p) => (
+              {currentProducts.map((p) => (
                 <tr key={p.id}>
                   <td>
                     <div className="flex items-center gap-3">
@@ -88,6 +102,10 @@ export default function AdminProductsPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa món ăn' : 'Thêm món ăn'}>

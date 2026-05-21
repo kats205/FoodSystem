@@ -164,8 +164,14 @@ body {
 /* ── Table ────────────────────────────────────────────────────────────────────── */
 .data-table {
   width: 100%;
-  border-collapse: collapse;
   font-size: 0.875rem;
+  min-height: 640px; /* Fixed height to prevent pagination jump */
+  display: flex;
+  flex-direction: column;
+}
+.data-table table {
+  width: 100%;
+  border-collapse: collapse;
 }
 .data-table th {
   text-align: left;

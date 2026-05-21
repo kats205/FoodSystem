@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { Pagination } from '../../components/common/Pagination';
 
 interface Voucher {
   id: number;
@@ -30,11 +31,16 @@ export default function AdminVouchersPage() {
   const [editing, setEditing] = useState<Voucher | null>(null);
   const [form, setForm] = useState<VForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: vouchers = [], isLoading } = useQuery<Voucher[]>({
     queryKey: ['admin-vouchers'],
     queryFn: adminMenuApi.getVouchers as () => Promise<Voucher[]>,
   });
+
+  const totalPages = Math.ceil(vouchers.length / itemsPerPage);
+  const currentVouchers = vouchers.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (v: Voucher) => {
@@ -84,7 +90,7 @@ export default function AdminVouchersPage() {
           <table>
             <thead><tr><th>Mã</th><th>Giảm</th><th>Đơn tối thiểu</th><th>Hiệu lực</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
-              {(vouchers as Voucher[]).map((v) => (
+              {(currentVouchers as Voucher[]).map((v) => (
                 <tr key={v.id}>
                   <td><span className="font-bold" style={{ fontFamily: 'monospace', color: 'var(--color-primary)' }}>{v.code}</span></td>
                   <td>{v.discountPercent}%</td>
@@ -99,6 +105,10 @@ export default function AdminVouchersPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa voucher' : 'Tạo voucher'}>

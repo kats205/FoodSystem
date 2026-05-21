@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { UtensilsCrossed, ShoppingCart, ChevronRight } from 'lucide-react';
 import { menuApi } from '../../api/menuApi';
 import { VariantSelector } from '../../components/menu/VariantSelector';
+import { ProductAddons } from '../../components/menu/ProductAddons';
 import { StarRating } from '../../components/rating/StarRating';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useCart } from '../../hooks/useCart';
@@ -12,8 +13,10 @@ import type { ProductVariant } from '../../types';
 export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { addItem, addingItem } = useCart();
+  const { addItemAsync } = useCart();
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+  const [selectedAddons, setSelectedAddons] = useState<{ sellableItemId: number; quantity: number }[]>([]);
+  const [isAdding, setIsAdding] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
 
   const { data: product, isLoading } = useQuery({
@@ -37,9 +40,19 @@ export default function ProductDetailPage() {
     );
   }
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!selectedVariant) return;
-    addItem({ sellableItemId: selectedVariant.sellableItemId, quantity: 1 });
+    setIsAdding(true);
+    try {
+      // 1. Add main item
+      await addItemAsync({ sellableItemId: selectedVariant.sellableItemId, quantity: 1 });
+      // 2. Add addons
+      for (const addon of selectedAddons) {
+        await addItemAsync(addon);
+      }
+    } finally {
+      setIsAdding(false);
+    }
   };
 
   return (
@@ -110,18 +123,23 @@ export default function ProductDetailPage() {
                 : '—'}
             </span>
           </div>
-
-          {/* Add to cart */}
-          <button
-            className="btn-primary"
-            onClick={handleAddToCart}
-            disabled={!selectedVariant || addingItem}
-            style={{ opacity: !selectedVariant || addingItem ? 0.6 : 1, gap: '0.5rem' }}
-          >
-            <ShoppingCart size={18} />
-            {addingItem ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}
-          </button>
         </div>
+      </div>
+
+      {/* Add-ons */}
+      <ProductAddons currentProduct={product} onAddonsChange={setSelectedAddons} />
+
+      {/* Add to cart */}
+      <div className="mt-8 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+        <button
+          className="btn-primary w-full"
+          onClick={handleAddToCart}
+          disabled={!selectedVariant || isAdding}
+          style={{ opacity: !selectedVariant || isAdding ? 0.6 : 1, gap: '0.5rem', padding: '1rem', fontSize: '1.1rem' }}
+        >
+          <ShoppingCart size={20} />
+          {isAdding ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}
+        </button>
       </div>
     </div>
   );

@@ -53,7 +53,7 @@ export function VariantSelector({ variants, selected, onSelect }: Props) {
       {/* Sauce selector */}
       {sauces.length > 0 && (
         <div>
-          <p className="form-label mb-2">Nước chấm</p>
+          <p className="form-label mb-2">Nước sốt</p>
           <div className="flex gap-2 flex-wrap">
             {sauces.map((sauce) => (
               <button

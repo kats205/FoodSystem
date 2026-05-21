@@ -56,6 +56,7 @@ export function useCart() {
     isLoading,
     cartCount: cart?.items?.length ?? 0,
     addItem: addItemMutation.mutate,
+    addItemAsync: addItemMutation.mutateAsync,
     addingItem: addItemMutation.isPending,
     updateItem: updateItemMutation.mutate,
     removeItem: removeItemMutation.mutate,

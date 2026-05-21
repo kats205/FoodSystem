@@ -81,18 +81,18 @@ export function UserLayout() {
 
       {/* Footer */}
       <footer
-        className="mt-auto py-10 px-6"
+        className="mt-auto py-6 px-6"
         style={{ backgroundColor: 'var(--color-brand-dark)', color: 'var(--color-text-on-dark)' }}
       >
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div className="flex items-center gap-2 font-bold text-xl mb-3">
-            <UtensilsCrossed size={22} />
+          <div className="flex items-center gap-2 font-bold text-lg mb-1">
+            <UtensilsCrossed size={18} />
             <span>FriedChicken</span>
           </div>
-          <p className="text-sm" style={{ color: 'var(--color-text-on-dark-soft)' }}>
+          <p className="text-xs mb-2" style={{ color: 'var(--color-text-on-dark-soft)' }}>
             Gà rán giòn tan — Giao hàng tận nơi
           </p>
-          <p className="text-xs mt-4" style={{ color: 'var(--color-text-on-dark-soft)' }}>
+          <p className="text-xs" style={{ color: 'var(--color-text-on-dark-soft)', opacity: 0.8 }}>
             © {new Date().getFullYear()} FriedChicken. All rights reserved.
           </p>
         </div>

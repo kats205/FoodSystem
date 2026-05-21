@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { Pagination } from '../../components/common/Pagination';
 import type { DeliveryZone } from '../../types';
 
 interface ZoneForm { name: string; shippingFee: string; isActive: boolean; }
@@ -16,8 +17,13 @@ export default function AdminDeliveryZonesPage() {
   const [editing, setEditing] = useState<DeliveryZone | null>(null);
   const [form, setForm] = useState<ZoneForm>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: zones = [], isLoading } = useQuery({ queryKey: ['admin-zones'], queryFn: adminMenuApi.getDeliveryZones });
+
+  const totalPages = Math.ceil(zones.length / itemsPerPage);
+  const currentZones = zones.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (z: DeliveryZone) => { setEditing(z); setForm({ name: z.name, shippingFee: String(z.shippingFee), isActive: z.isActive }); setOpen(true); };
@@ -49,7 +55,7 @@ export default function AdminDeliveryZonesPage() {
           <table>
             <thead><tr><th>Tên khu vực</th><th>Phí giao hàng</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
-              {zones.map((z) => (
+              {currentZones.map((z) => (
                 <tr key={z.id}>
                   <td className="font-semibold">{z.name}</td>
                   <td className="font-semibold" style={{ color: 'var(--color-primary)' }}>{z.shippingFee.toLocaleString('vi-VN')}đ</td>
@@ -60,6 +66,10 @@ export default function AdminDeliveryZonesPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa khu vực' : 'Thêm khu vực'}>

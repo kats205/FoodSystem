@@ -1,12 +1,20 @@
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Unlock } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminUsersApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { Pagination } from '../../components/common/Pagination';
 
 export default function AdminUsersPage() {
   const qc = useQueryClient();
+  const [page, setPage] = useState(1);
+  const itemsPerPage = 10;
+
   const { data: users = [], isLoading } = useQuery({ queryKey: ['admin-users'], queryFn: adminUsersApi.getAll });
+
+  const totalPages = Math.ceil(users.length / itemsPerPage);
+  const currentUsers = users.slice((page - 1) * itemsPerPage, page * itemsPerPage);
 
   const handleToggle = async (id: number, locked: boolean) => {
     try {
@@ -27,7 +35,7 @@ export default function AdminUsersPage() {
               <tr><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr>
             </thead>
             <tbody>
-              {users.map((u) => {
+              {currentUsers.map((u) => {
                 const locked = u.status === 'LOCKED';
                 return (
                   <tr key={u.id}>
@@ -61,6 +69,9 @@ export default function AdminUsersPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {!isLoading && totalPages > 1 && (
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
     </div>
   );

@@ -16,7 +16,7 @@ const STATUS_CLS: Record<string, string> = {
   COMPLETED: 'badge-completed', CANCELLED: 'badge-cancelled',
 };
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
 export default function AdminOrdersPage() {
   const navigate = useNavigate();
@@ -97,7 +97,7 @@ export default function AdminOrdersPage() {
               </tbody>
             </table>
           </div>
-          {totalPages > 1 && <div className="mt-4"><Pagination page={page} totalPages={totalPages} onPageChange={setPage} /></div>}
+          {totalPages > 1 && <div className="mt-4"><Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} /></div>}
         </>
       )}
     </div>

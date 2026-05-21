@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueries } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { menuApi } from '../../api/menuApi';
 import { CategoryFilter } from '../../components/menu/CategoryFilter';
@@ -29,14 +29,13 @@ export default function MenuPage() {
     ? categories.filter((c) => c.id === selectedCategory)
     : categories;
 
-  const categoryProductQueries = categoriesToFetch.map((cat) =>
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    useQuery({
+  const categoryProductQueries = useQueries({
+    queries: categoriesToFetch.map((cat) => ({
       queryKey: ['products', cat.id],
       queryFn: () => menuApi.getProductsByCategory(cat.id),
       enabled: categories.length > 0,
-    })
-  );
+    })),
+  });
 
   const allProducts: Product[] = categoryProductQueries
     .flatMap((q) => q.data ?? []);
