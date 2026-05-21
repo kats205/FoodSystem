@@ -10,7 +10,7 @@ export const orderApi = {
     axiosClient.post<VoucherValidateResponse>('/checkout/validate-voucher', { code, subtotal }).then((r) => r.data),
 
   getDeliveryZones: () =>
-    axiosClient.get<DeliveryZone[]>('/checkout/delivery-zones').then((r) => r.data),
+    axiosClient.get<DeliveryZone[]>('/delivery-zones').then((r) => r.data),
 
   // Orders controller — user's orders
   getMyOrders: () =>

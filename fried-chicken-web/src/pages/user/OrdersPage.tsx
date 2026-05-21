@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { EmptyState } from '../../components/common/EmptyState';
 
 const STATUS_MAP: Record<string, { label: string; cls: string }> = {
+  PENDING_PAYMENT: { label: 'Chờ thanh toán', cls: 'badge-pending' },
   PENDING_CONFIRMATION: { label: 'Chờ xác nhận', cls: 'badge-pending' },
   CONFIRMED: { label: 'Đã xác nhận', cls: 'badge-confirmed' },
   PREPARING: { label: 'Đang chuẩn bị', cls: 'badge-preparing' },
@@ -36,7 +37,9 @@ export default function OrdersPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {orders.map((order) => {
-            const status = STATUS_MAP[order.status] ?? { label: order.status, cls: 'badge-pending' };
+            const isExpired = order.status === 'PENDING_PAYMENT' && new Date().getTime() - new Date(order.createdAt).getTime() > 10 * 60 * 1000;
+            const displayStatus = isExpired ? 'CANCELLED' : order.status;
+            const status = STATUS_MAP[displayStatus] ?? { label: displayStatus, cls: 'badge-pending' };
             return (
               <div
                 key={order.id}

@@ -130,6 +130,7 @@ export interface DeliveryZone {
 
 export interface VoucherValidateResponse {
   voucherId: number;
+  code?: string;
   discountPercent: number;
   discountAmount: number;
 }
@@ -146,9 +147,9 @@ export interface CreateOrderRequest {
 export interface OrderItemDto {
   id: number;
   sellableItemId?: number;
-  snapshotName: string;
-  itemType: ItemType;
-  unitPrice: number;
+  itemNameSnapshot: string;
+  itemTypeSnapshot: string;
+  unitPriceSnapshot: number;
   quantity: number;
   lineTotal: number;
   rating?: number;
@@ -167,7 +168,7 @@ export interface Order {
   deliveryZoneNameSnapshot?: string;
   createdAt: string;
   paymentId?: number;
-  orderItems?: OrderItemDto[];
+  items?: OrderItemDto[];
 }
 
 // ── Payment ───────────────────────────────────────────────────────────────────
@@ -188,6 +189,7 @@ export interface PaymentDto {
   status: PaymentStatus;
   transactionCode?: string;
   paidAt?: string;
+  createdAt: string;
   vietQR: VietQRConfig;
 }
 
