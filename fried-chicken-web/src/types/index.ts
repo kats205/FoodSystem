@@ -69,10 +69,11 @@ export interface Product {
 export interface ProductVariant {
   id: number;
   sellableItemId: number;
-  productId: number;
-  size: string;
-  sauce: string;
+  productId?: number;
+  size?: string;
+  sauce?: string;
   price: number;
+  isAvailable: boolean;
 }
 
 export interface ComboItem {
@@ -155,6 +156,7 @@ export interface OrderItemDto {
 
 export interface Order {
   id: number;
+  userId: number;
   status: OrderStatus;
   orderType: OrderType;
   subtotal: number;
@@ -213,9 +215,11 @@ export interface RevenueReport {
 }
 
 export interface TopSellingItem {
-  sellableItemId: number;
+  itemId: number;
+  sellableItemId?: number;
   itemName: string;
   itemType: ItemType;
-  totalQuantitySold: number;
+  totalQuantity: number;
+  totalQuantitySold?: number;
   totalRevenue: number;
 }

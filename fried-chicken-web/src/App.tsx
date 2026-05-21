@@ -22,15 +22,20 @@ const OrdersPage = lazy(() => import('./pages/user/OrdersPage'));
 const OrderDetailPage = lazy(() => import('./pages/user/OrderDetailPage'));
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 
-// ── Sprint B & C: Placeholders (will be replaced) ────────────────────────────
-const Placeholder = ({ name }: { name: string }) => (
-  <div className="flex items-center justify-center min-h-[60vh]">
-    <div className="text-center">
-      <h1 className="text-2xl font-bold mb-2" style={{ color: 'var(--color-primary)' }}>{name}</h1>
-      <p style={{ color: 'var(--color-text-secondary)' }}>Đang phát triển...</p>
-    </div>
-  </div>
-);
+// ── Sprint C: Admin pages ─────────────────────────────────────────────────────
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminOrderDetailPage = lazy(() => import('./pages/admin/AdminOrderDetailPage'));
+const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
+const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
+const AdminProductVariantsPage = lazy(() => import('./pages/admin/AdminProductVariantsPage'));
+const AdminCombosPage = lazy(() => import('./pages/admin/AdminCombosPage'));
+const AdminVouchersPage = lazy(() => import('./pages/admin/AdminVouchersPage'));
+const AdminDeliveryZonesPage = lazy(() => import('./pages/admin/AdminDeliveryZonesPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
+
+// Sprint B & C: Placeholder no longer needed — all routes are wired
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -75,17 +80,17 @@ export default function App() {
             <Route element={<AdminGuard />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-                <Route path="/admin/dashboard" element={<Placeholder name="Dashboard" />} />
-                <Route path="/admin/orders" element={<Placeholder name="Quản lý đơn hàng" />} />
-                <Route path="/admin/orders/:id" element={<Placeholder name="Chi tiết đơn hàng (Admin)" />} />
-                <Route path="/admin/categories" element={<Placeholder name="Quản lý danh mục" />} />
-                <Route path="/admin/products" element={<Placeholder name="Quản lý món ăn" />} />
-                <Route path="/admin/product-variants" element={<Placeholder name="Quản lý biến thể" />} />
-                <Route path="/admin/combos" element={<Placeholder name="Quản lý combo" />} />
-                <Route path="/admin/vouchers" element={<Placeholder name="Quản lý voucher" />} />
-                <Route path="/admin/delivery-zones" element={<Placeholder name="Khu vực giao hàng" />} />
-                <Route path="/admin/users" element={<Placeholder name="Quản lý người dùng" />} />
-                <Route path="/admin/reports" element={<Placeholder name="Báo cáo" />} />
+                <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
+                <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+                <Route path="/admin/products" element={<AdminProductsPage />} />
+                <Route path="/admin/product-variants" element={<AdminProductVariantsPage />} />
+                <Route path="/admin/combos" element={<AdminCombosPage />} />
+                <Route path="/admin/vouchers" element={<AdminVouchersPage />} />
+                <Route path="/admin/delivery-zones" element={<AdminDeliveryZonesPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/reports" element={<AdminReportsPage />} />
               </Route>
             </Route>
 

@@ -8,8 +8,8 @@ interface Props {
 
 export function VariantSelector({ variants, selected, onSelect }: Props) {
   // Group by unique sizes and sauces
-  const sizes = [...new Set(variants.map((v) => v.size))];
-  const sauces = [...new Set(variants.map((v) => v.sauce))];
+  const sizes = [...new Set(variants.map((v) => v.size).filter((s): s is string => Boolean(s)))];
+  const sauces = [...new Set(variants.map((v) => v.sauce).filter((s): s is string => Boolean(s)))];
 
   const selectedSize = selected?.size ?? sizes[0] ?? '';
   const selectedSauce = selected?.sauce ?? sauces[0] ?? '';
