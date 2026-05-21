@@ -1,0 +1,22 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=YOUR_SERVER_NAME;Database=FoodSystem;Trusted_Connection=True;TrustServerCertificate=True;"
+  },
+  "Jwt": {
+    "Issuer": "FriedChickenApi",
+    "Audience": "FriedChickenWeb",
+    "Key": "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_FOR_DEVELOPMENT_MIN32CHARS"
+  },
+  "VietQr": {
+    "BankCode": "YOUR_BANK_CODE",
+    "AccountNumber": "YOUR_ACCOUNT_NUMBER",
+    "AccountName": "YOUR_ACCOUNT_NAME",
+    "Template": "compact2"
+  }
+}
