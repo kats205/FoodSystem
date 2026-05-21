@@ -35,9 +35,18 @@ export default function CartPage() {
         <div className="flex gap-8" style={{ alignItems: 'flex-start' }}>
           {/* Item list */}
           <div className="flex-1">
-            {items.map((item) => (
-              <CartItemRow key={item.id} item={item} />
-            ))}
+            <div
+              className={items.length > 5 ? 'cart-items-scroll' : undefined}
+              style={{
+                maxHeight: items.length > 5 ? 520 : undefined,
+                overflowY: items.length > 5 ? 'auto' : undefined,
+                overflowX: 'hidden',
+              }}
+            >
+              {items.map((item) => (
+                <CartItemRow key={item.id} item={item} />
+              ))}
+            </div>
 
             <button
               className="btn-secondary btn-sm mt-4"

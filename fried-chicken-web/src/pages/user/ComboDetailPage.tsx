@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Package, ShoppingCart, ChevronRight } from 'lucide-react';
+import { Package, ShoppingCart, ChevronRight, Minus, Plus } from 'lucide-react';
 import { menuApi } from '../../api/menuApi';
 import { StarRating } from '../../components/rating/StarRating';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -10,8 +10,9 @@ import { useCart } from '../../hooks/useCart';
 export default function ComboDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { addItem, addingItem } = useCart();
+  const { addItemAsync, addingItem } = useCart();
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
   const { data: combo, isLoading } = useQuery({
     queryKey: ['combo', id],
@@ -29,8 +30,9 @@ export default function ComboDetailPage() {
     );
   }
 
-  const handleAddToCart = () => {
-    addItem({ sellableItemId: combo.sellableItemId, quantity: 1 });
+  const handleAddToCart = async () => {
+    await addItemAsync({ sellableItemId: combo.sellableItemId, quantity });
+    navigate('/menu');
   };
 
   return (
@@ -118,6 +120,41 @@ export default function ComboDetailPage() {
             </span>
           </div>
 
+          {/* Quantity */}
+          <div className="mb-6">
+            <p className="form-label mb-2">Số lượng</p>
+            <div
+              className="inline-flex items-center gap-3"
+              style={{
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-pill)',
+                padding: '6px 10px',
+                background: 'var(--color-surface)',
+              }}
+            >
+              <button
+                className="btn-icon"
+                style={{ width: 30, height: 30, border: 'none', opacity: quantity <= 1 ? 0.45 : 1 }}
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                aria-label="Giảm số lượng"
+              >
+                <Minus size={14} />
+              </button>
+              <span className="font-semibold text-center" style={{ minWidth: 28 }}>
+                {quantity}
+              </span>
+              <button
+                className="btn-icon"
+                style={{ width: 30, height: 30, border: 'none' }}
+                onClick={() => setQuantity((value) => value + 1)}
+                aria-label="Tăng số lượng"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+          </div>
+
           {/* Add to cart */}
           <button
             className="btn-primary"
@@ -126,7 +163,7 @@ export default function ComboDetailPage() {
             style={{ opacity: addingItem ? 0.6 : 1, gap: '0.5rem' }}
           >
             <ShoppingCart size={18} />
-            {addingItem ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}
+            {addingItem ? 'Đang thêm...' : `Thêm ${quantity} vào giỏ hàng`}
           </button>
         </div>
       </div>

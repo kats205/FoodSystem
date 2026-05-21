@@ -37,8 +37,7 @@ export default function OrdersPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {orders.map((order) => {
-            const isExpired = order.status === 'PENDING_PAYMENT' && new Date().getTime() - new Date(order.createdAt).getTime() > 10 * 60 * 1000;
-            const displayStatus = isExpired ? 'CANCELLED' : order.status;
+            const displayStatus = order.status;
             const status = STATUS_MAP[displayStatus] ?? { label: displayStatus, cls: 'badge-pending' };
             return (
               <div
@@ -57,7 +56,7 @@ export default function OrdersPage() {
                   <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
                     {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                     {' · '}
-                    {order.orderType === 'DELIVERY' ? 'Giao hàng' : 'Tự lấy'}
+                    Hình thức: {order.orderType === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại cửa hàng'}
                   </p>
                 </div>
                 <p className="font-bold" style={{ color: 'var(--color-primary)' }}>

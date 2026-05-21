@@ -59,8 +59,8 @@ export default function AdminOrdersPage() {
           onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
         >
           <option value="">Tất cả hình thức</option>
-          <option value="DELIVERY">Giao hàng</option>
-          <option value="PICKUP">Tự lấy</option>
+          <option value="DELIVERY">Giao tận nơi</option>
+          <option value="PICKUP">Nhận tại cửa hàng</option>
         </select>
       </div>
 
@@ -83,7 +83,7 @@ export default function AdminOrdersPage() {
                   <tr key={o.id} onClick={() => navigate(`/admin/orders/${o.id}`)} style={{ cursor: 'pointer' }}>
                     <td className="font-semibold" style={{ color: 'var(--color-text-secondary)' }}>#{o.id}</td>
                     <td><span className={`badge ${STATUS_CLS[o.status] ?? 'badge-pending'}`}>{STATUS_LABELS[o.status] ?? o.status}</span></td>
-                    <td>{o.orderType === 'DELIVERY' ? '🚚 Giao hàng' : '🏪 Tự lấy'}</td>
+                    <td>{o.orderType === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại cửa hàng'}</td>
                     <td className="font-semibold" style={{ color: 'var(--color-primary)' }}>{o.finalAmount.toLocaleString('vi-VN')}đ</td>
                     <td style={{ color: 'var(--color-text-secondary)', fontSize: '0.875rem' }}>
                       {new Date(o.createdAt).toLocaleDateString('vi-VN')}

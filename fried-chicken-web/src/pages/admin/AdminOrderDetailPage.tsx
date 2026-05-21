@@ -7,7 +7,11 @@ import { adminOrdersApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 
-const STATUS_FLOW = ['PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY', 'DELIVERING', 'COMPLETED'];
+// DELIVERY: CONFIRMED → PREPARING → DELIVERING → COMPLETED
+// DINE_IN:  PENDING_CONFIRMATION → PREPARING → READY → COMPLETED
+const STATUS_FLOW_DELIVERY = ['CONFIRMED', 'PREPARING', 'DELIVERING', 'COMPLETED'];
+const STATUS_FLOW_DINE_IN  = ['PENDING_CONFIRMATION', 'PREPARING', 'READY', 'COMPLETED'];
+
 const STATUS_LABELS: Record<string, string> = {
   PENDING_CONFIRMATION: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', PREPARING: 'Đang chuẩn bị',
   READY: 'Sẵn sàng', DELIVERING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ',
@@ -16,6 +20,10 @@ const STATUS_CLS: Record<string, string> = {
   PENDING_CONFIRMATION: 'badge-pending', CONFIRMED: 'badge-confirmed', PREPARING: 'badge-preparing',
   COMPLETED: 'badge-completed', CANCELLED: 'badge-cancelled',
 };
+
+function formatOrderType(orderType: string) {
+  return orderType === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại cửa hàng';
+}
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,8 +44,11 @@ export default function AdminOrderDetailPage() {
   if (isLoading) return <LoadingSpinner text="Đang tải..." />;
   if (!order) return <div style={{ padding: '2rem' }}>Không tìm thấy đơn hàng</div>;
 
-  const curIdx = STATUS_FLOW.indexOf(order.status);
-  const nextStatus = curIdx >= 0 && curIdx < STATUS_FLOW.length - 1 ? STATUS_FLOW[curIdx + 1] : null;
+  const isDelivery = order.orderType === 'DELIVERY';
+  const statusFlow = isDelivery ? STATUS_FLOW_DELIVERY : STATUS_FLOW_DINE_IN;
+  const curIdx = statusFlow.indexOf(order.status);
+  const nextStatus = curIdx >= 0 && curIdx < statusFlow.length - 1 ? statusFlow[curIdx + 1] : null;
+
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['admin-order', id] });
@@ -86,7 +97,7 @@ export default function AdminOrderDetailPage() {
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Đơn #{order.id}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-            {new Date(order.createdAt).toLocaleString('vi-VN')} · {order.orderType === 'DELIVERY' ? 'Giao hàng' : 'Tự lấy'}
+            {new Date(order.createdAt).toLocaleString('vi-VN')} · Hình thức đặt hàng: {formatOrderType(order.orderType)}
           </p>
         </div>
         <span className={`badge ${STATUS_CLS[order.status] ?? 'badge-pending'}`} style={{ fontSize: '0.9rem' }}>
@@ -97,13 +108,13 @@ export default function AdminOrderDetailPage() {
       {/* Order items */}
       <div className="card mb-4" style={{ padding: '1.25rem' }}>
         <h2 className="font-bold mb-3">Sản phẩm</h2>
-        {order.orderItems?.map((item) => (
+        {order.items?.map((item) => (
           <div key={item.id} className="flex justify-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
             <div>
-              <p className="font-semibold">{item.snapshotName}</p>
-              <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{item.unitPrice.toLocaleString('vi-VN')}đ × {item.quantity}</p>
+              <p className="font-semibold">{item.itemNameSnapshot}</p>
+              <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>{item.unitPriceSnapshot.toLocaleString('vi-VN')}đ × {item.quantity}</p>
             </div>
-            <p className="font-bold">{(item.unitPrice * item.quantity).toLocaleString('vi-VN')}đ</p>
+            <p className="font-bold">{(item.lineTotal ?? item.unitPriceSnapshot * item.quantity).toLocaleString('vi-VN')}đ</p>
           </div>
         ))}
       </div>
@@ -143,13 +154,28 @@ export default function AdminOrderDetailPage() {
             Chuyển sang: {STATUS_LABELS[nextStatus]}
           </button>
         )}
-        {order.paymentId && order.status !== 'CANCELLED' && (
+        {/* Xác nhận thanh toán: CHỈ dành cho DINE_IN (thanh toán tại quầy) */}
+        {/* DELIVERY đã được SePay xác nhận tự động qua webhook */}
+        {!isDelivery && order.paymentId && order.status !== 'CANCELLED' && (
           <button className="btn-secondary" onClick={() => setPayOpen(true)}>Xác nhận thanh toán</button>
+        )}
+        {isDelivery && order.paymentStatus === 'PAID' && (
+          <span
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '6px 14px', borderRadius: 8,
+              background: 'rgba(22, 163, 74, 0.1)',
+              color: '#16a34a', fontSize: '0.85rem', fontWeight: 600,
+            }}
+          >
+            ✅ Thanh toán tự động qua SePay
+          </span>
         )}
         {order.status !== 'COMPLETED' && order.status !== 'CANCELLED' && (
           <button className="btn-danger" onClick={() => setCancelOpen(true)}>Huỷ đơn hàng</button>
         )}
       </div>
+
 
       {/* Confirm Payment Modal */}
       <Modal open={payOpen} onClose={() => setPayOpen(false)} title="Xác nhận thanh toán">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, Store } from 'lucide-react';
 import { toast } from 'sonner';
@@ -50,7 +50,13 @@ export default function CheckoutPage() {
 
   const subtotal = cart.subtotal ?? 0;
   const discount = voucher?.discountAmount ?? 0;
-  const shippingFee = orderType === 'DELIVERY' ? (deliveryZone?.shippingFee ?? 0) : 0;
+  const shippingFee = orderType === 'DELIVERY'
+    ? (voucher?.shippingFeeAfterDiscount ?? deliveryZone?.shippingFee ?? 0)
+    : 0;
+
+  useEffect(() => {
+    setVoucher(null);
+  }, [orderType, deliveryZone?.id]);
 
   const handleSubmit = async () => {
     if (orderType === 'DELIVERY' && !address.trim()) {
@@ -75,7 +81,7 @@ export default function CheckoutPage() {
         deliveryAddress: orderType === 'DELIVERY' ? fullAddress : undefined,
         voucherCode: voucher?.code,
       });
-      navigate(`/payment/${order.id}`);
+      navigate(order.orderType === 'DELIVERY' ? `/payment/${order.id}` : `/orders/${order.id}`);
     } catch (err: unknown) {
       const data = (err as { response?: { data?: unknown } }).response?.data;
       let msg = 'Đặt hàng thất bại, vui lòng thử lại';
@@ -163,7 +169,11 @@ export default function CheckoutPage() {
           )}
 
           {/* Voucher */}
-          <VoucherInput subtotal={subtotal} onApply={setVoucher} />
+          <VoucherInput
+            orderType={orderType}
+            deliveryZoneId={deliveryZone?.id}
+            onApply={setVoucher}
+          />
 
           {/* Submit */}
           <button

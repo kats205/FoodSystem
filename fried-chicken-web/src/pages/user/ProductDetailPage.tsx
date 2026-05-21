@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { UtensilsCrossed, ShoppingCart, ChevronRight } from 'lucide-react';
+import { UtensilsCrossed, ShoppingCart, ChevronRight, Minus, Plus } from 'lucide-react';
 import { menuApi } from '../../api/menuApi';
 import { VariantSelector } from '../../components/menu/VariantSelector';
 import { ProductAddons } from '../../components/menu/ProductAddons';
@@ -16,6 +16,7 @@ export default function ProductDetailPage() {
   const { addItemAsync } = useCart();
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<{ sellableItemId: number; quantity: number }[]>([]);
+  const [quantity, setQuantity] = useState(1);
   const [isAdding, setIsAdding] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
 
@@ -45,11 +46,12 @@ export default function ProductDetailPage() {
     setIsAdding(true);
     try {
       // 1. Add main item
-      await addItemAsync({ sellableItemId: selectedVariant.sellableItemId, quantity: 1 });
+      await addItemAsync({ sellableItemId: selectedVariant.sellableItemId, quantity });
       // 2. Add addons
       for (const addon of selectedAddons) {
         await addItemAsync(addon);
       }
+      navigate('/menu');
     } finally {
       setIsAdding(false);
     }
@@ -123,6 +125,41 @@ export default function ProductDetailPage() {
                 : '—'}
             </span>
           </div>
+
+          {/* Quantity */}
+          <div className="mb-6">
+            <p className="form-label mb-2">Số lượng</p>
+            <div
+              className="inline-flex items-center gap-3"
+              style={{
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-pill)',
+                padding: '6px 10px',
+                background: 'var(--color-surface)',
+              }}
+            >
+              <button
+                className="btn-icon"
+                style={{ width: 30, height: 30, border: 'none', opacity: quantity <= 1 ? 0.45 : 1 }}
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+                aria-label="Giảm số lượng"
+              >
+                <Minus size={14} />
+              </button>
+              <span className="font-semibold text-center" style={{ minWidth: 28 }}>
+                {quantity}
+              </span>
+              <button
+                className="btn-icon"
+                style={{ width: 30, height: 30, border: 'none' }}
+                onClick={() => setQuantity((value) => value + 1)}
+                aria-label="Tăng số lượng"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -138,7 +175,7 @@ export default function ProductDetailPage() {
           style={{ opacity: !selectedVariant || isAdding ? 0.6 : 1, gap: '0.5rem', padding: '1rem', fontSize: '1.1rem' }}
         >
           <ShoppingCart size={20} />
-          {isAdding ? 'Đang thêm...' : 'Thêm vào giỏ hàng'}
+          {isAdding ? 'Đang thêm...' : `Thêm ${quantity} vào giỏ hàng`}
         </button>
       </div>
     </div>

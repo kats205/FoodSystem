@@ -99,7 +99,7 @@ export default function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="top-right" closeButton expand duration={4000} />
     </QueryClientProvider>
   );
 }

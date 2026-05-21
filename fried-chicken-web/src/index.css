@@ -222,4 +222,60 @@ body {
 .img-fade { opacity: 0; transition: opacity 0.3s ease-in; }
 .img-fade.loaded { opacity: 1; }
 
+/* ── Voucher Slider ─────────────────────────────────────────────────────────── */
+.voucher-slider-viewport {
+  width: 100%;
+  max-width: 1128px;
+  overflow: hidden;
+}
 
+.voucher-slider-track {
+  display: flex;
+  gap: 16px;
+  transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.voucher-card {
+  flex: 0 0 270px;
+  width: 270px;
+  padding: 16px;
+  animation: voucher-card-in 0.42s ease both;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  will-change: transform;
+}
+
+.voucher-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-float);
+}
+
+.voucher-card .btn-icon {
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.voucher-card .btn-icon:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
+}
+
+/* ── Cart ───────────────────────────────────────────────────────────────────── */
+.cart-items-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cart-items-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes voucher-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

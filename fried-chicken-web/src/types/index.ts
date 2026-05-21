@@ -132,7 +132,49 @@ export interface VoucherValidateResponse {
   voucherId: number;
   code?: string;
   discountPercent: number;
+  maxDiscountAmount?: number;
+  shippingDiscountPercent: number;
   discountAmount: number;
+  shippingFeeBeforeDiscount: number;
+  shippingFeeAfterDiscount: number;
+  subtotal: number;
+  finalAmount: number;
+}
+
+export interface VoucherDisplay {
+  id: number;
+  code: string;
+  discountPercent: number;
+  maxDiscountAmount?: number;
+  shippingDiscountPercent: number;
+  minOrderAmount: number;
+  usageLimit?: number;
+  usageLimitPerUser?: number;
+  remainingUsage?: number | null;
+  conditionText: string;
+  canCopy: boolean;
+  disabledReason?: string;
+  endsAt: string;
+}
+
+export type NotificationType =
+  | 'PAYMENT_PENDING'
+  | 'PAYMENT_SUCCESS'
+  | 'PAYMENT_EXPIRED'
+  | 'REFUND_PENDING'
+  | 'REFUND_SUCCESS'
+  | 'REFUND_FAILED'
+  | 'ORDER_STATUS';
+
+export interface AppNotification {
+  id: number;
+  title: string;
+  message: string;
+  type: NotificationType;
+  referenceType?: string;
+  referenceId?: number;
+  isRead: boolean;
+  createdAt: string;
 }
 
 // ── Order ─────────────────────────────────────────────────────────────────────
@@ -168,8 +210,10 @@ export interface Order {
   deliveryZoneNameSnapshot?: string;
   createdAt: string;
   paymentId?: number;
+  paymentStatus?: string;
   items?: OrderItemDto[];
 }
+
 
 // ── Payment ───────────────────────────────────────────────────────────────────
 export interface VietQRConfig {
@@ -190,7 +234,8 @@ export interface PaymentDto {
   transactionCode?: string;
   paidAt?: string;
   createdAt: string;
-  vietQR: VietQRConfig;
+  expiresAt?: string;
+  vietQR?: VietQRConfig;
 }
 
 // ── Rating ────────────────────────────────────────────────────────────────────

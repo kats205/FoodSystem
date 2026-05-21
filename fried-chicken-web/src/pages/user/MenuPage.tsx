@@ -5,6 +5,7 @@ import { menuApi } from '../../api/menuApi';
 import { CategoryFilter } from '../../components/menu/CategoryFilter';
 import { ProductCard } from '../../components/menu/ProductCard';
 import { ComboCard } from '../../components/menu/ComboCard';
+import { VoucherSlider } from '../../components/menu/VoucherSlider';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { EmptyState } from '../../components/common/EmptyState';
 import type { Product } from '../../types';
@@ -92,6 +93,8 @@ export default function MenuPage() {
           />
         </div>
       )}
+
+      <VoucherSlider />
 
       {isLoading ? (
         <LoadingSpinner text="Đang tải thực đơn..." />

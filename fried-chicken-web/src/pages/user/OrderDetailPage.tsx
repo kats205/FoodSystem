@@ -18,6 +18,10 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: 'Đã huỷ', cls: 'badge-cancelled' },
 };
 
+function formatOrderType(orderType: string) {
+  return orderType === 'DELIVERY' ? 'Giao tận nơi' : 'Nhận tại cửa hàng';
+}
+
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -37,8 +41,7 @@ export default function OrderDetailPage() {
   if (isLoading) return <LoadingSpinner text="Đang tải đơn hàng..." />;
   if (!order) return <div style={{ textAlign: 'center', padding: '4rem' }}><h2>Không tìm thấy đơn hàng</h2></div>;
 
-  const isExpired = order.status === 'PENDING_PAYMENT' && new Date().getTime() - new Date(order.createdAt).getTime() > 10 * 60 * 1000;
-  const displayStatus = isExpired ? 'CANCELLED' : order.status;
+  const displayStatus = order.status;
   const statusInfo = STATUS_MAP[displayStatus] ?? { label: displayStatus, cls: 'badge-pending' };
 
   const handleCancel = async () => {
@@ -84,6 +87,10 @@ export default function OrderDetailPage() {
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Đơn #{order.id}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
             {new Date(order.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          </p>
+          <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
+            Hình thức đặt hàng: {formatOrderType(order.orderType)}
+            {order.orderType === 'DELIVERY' && order.deliveryZoneNameSnapshot ? ` · ${order.deliveryZoneNameSnapshot}` : ''}
           </p>
         </div>
         <span className={`badge ${statusInfo.cls}`} style={{ fontSize: '0.875rem' }}>{statusInfo.label}</span>
