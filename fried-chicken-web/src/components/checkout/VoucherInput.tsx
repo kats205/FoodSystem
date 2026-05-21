@@ -5,20 +5,25 @@ import type { VoucherValidateResponse } from '../../types';
 import { toast } from 'sonner';
 
 interface Props {
-  subtotal: number;
+  orderType: 'DELIVERY' | 'PICKUP';
+  deliveryZoneId?: number;
   onApply: (result: VoucherValidateResponse | null) => void;
 }
 
-export function VoucherInput({ subtotal, onApply }: Props) {
+export function VoucherInput({ orderType, deliveryZoneId, onApply }: Props) {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [applied, setApplied] = useState<VoucherValidateResponse | null>(null);
 
   const handleApply = async () => {
     if (!code.trim()) return;
+    if (orderType === 'DELIVERY' && !deliveryZoneId) {
+      toast.error('Vui lòng chọn khu vực giao hàng trước khi áp dụng voucher');
+      return;
+    }
     setLoading(true);
     try {
-      const res = await orderApi.validateVoucher(code.trim(), subtotal);
+      const res = await orderApi.validateVoucher(code.trim(), orderType, deliveryZoneId);
       res.code = code.trim();
       setApplied(res);
       onApply(res);

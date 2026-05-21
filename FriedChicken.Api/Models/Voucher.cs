@@ -11,6 +11,10 @@ public partial class Voucher
 
     public decimal DiscountPercent { get; set; }
 
+    public decimal? MaxDiscountAmount { get; set; }
+
+    public decimal ShippingDiscountPercent { get; set; }
+
     public decimal MinOrderAmount { get; set; }
 
     public DateTime StartsAt { get; set; }
