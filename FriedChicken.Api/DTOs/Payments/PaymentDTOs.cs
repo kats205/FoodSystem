@@ -20,6 +20,7 @@ public class PaymentDto
     public string? TransactionCode { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ExpiresAt { get; set; }
 
     public VietQRConfig? VietQR { get; set; }
 }

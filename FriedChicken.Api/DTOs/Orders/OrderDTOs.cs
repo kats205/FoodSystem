@@ -34,7 +34,10 @@ public class OrderDto
     public string? DeliveryZoneNameSnapshot { get; set; }
     public string? DeliveryAddress { get; set; }
     public string? VoucherCode { get; set; }
+    public long? PaymentId { get; set; }
+    public string? PaymentStatus { get; set; }
     public DateTime CreatedAt { get; set; }
     
     public List<OrderItemDto> Items { get; set; } = new();
 }
+

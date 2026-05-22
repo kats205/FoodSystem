@@ -15,10 +15,14 @@ public interface IOrderService
 public class OrderService : IOrderService
 {
     private readonly FriedChickenDbContext _context;
+    private readonly IRefundService _refundService;
+    private readonly INotificationService _notificationService;
 
-    public OrderService(FriedChickenDbContext context)
+    public OrderService(FriedChickenDbContext context, IRefundService refundService, INotificationService notificationService)
     {
         _context = context;
+        _refundService = refundService;
+        _notificationService = notificationService;
     }
 
     public async Task<List<OrderDto>> GetMyOrdersAsync(long userId)
@@ -26,6 +30,7 @@ public class OrderService : IOrderService
         var orders = await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Voucher)
+            .Include(o => o.Payment)
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync();
@@ -38,11 +43,10 @@ public class OrderService : IOrderService
         var order = await _context.Orders
             .Include(o => o.OrderItems)
             .Include(o => o.Voucher)
+            .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
 
-        if (order == null) return null;
-
-        return MapToDto(order);
+        return order == null ? null : MapToDto(order);
     }
 
     public async Task<bool> CancelOrderAsync(long userId, long orderId, string reason)
@@ -51,10 +55,12 @@ public class OrderService : IOrderService
             .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
 
-        if (order == null) throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+        if (order == null)
+            throw new KeyNotFoundException("Order not found.");
 
-        if (order.Status != "PENDING_PAYMENT" && order.Status != "PENDING_CONFIRMATION")
-            throw new InvalidOperationException("Không thể hủy đơn hàng ở trạng thái hiện tại.");
+        var oldStatus = order.Status;
+        if (oldStatus != "PENDING_PAYMENT" && oldStatus != "PENDING_CONFIRMATION")
+            throw new InvalidOperationException("Cannot cancel this order in its current status.");
 
         order.Status = "CANCELLED";
         order.CancelReason = reason;
@@ -62,16 +68,12 @@ public class OrderService : IOrderService
         order.CancelledAt = DateTime.UtcNow;
         order.UpdatedAt = DateTime.UtcNow;
 
-        if (order.Payment != null)
-        {
-            order.Payment.Status = "CANCELLED";
-            order.Payment.UpdatedAt = DateTime.UtcNow;
-        }
+        var refundCreated = await _refundService.ApplyCancelPaymentRulesAsync(order, userId, reason);
 
         _context.OrderStatusHistories.Add(new OrderStatusHistory
         {
             OrderId = order.Id,
-            OldStatus = order.Status, // Actually old status
+            OldStatus = oldStatus,
             NewStatus = "CANCELLED",
             ChangedByUserId = userId,
             ChangedByRole = "USER",
@@ -79,10 +81,16 @@ public class OrderService : IOrderService
         });
 
         await _context.SaveChangesAsync();
+
+        if (refundCreated)
+        {
+            await _notificationService.CreateAsync(userId, "Đang chờ hoàn tiền", $"Yêu cầu hoàn tiền cho đơn #{order.Id} đang chờ xử lý.", "REFUND_PENDING", "ORDER", order.Id);
+        }
+
         return true;
     }
 
-    private OrderDto MapToDto(Order order)
+    private static OrderDto MapToDto(Order order)
     {
         return new OrderDto
         {
@@ -97,7 +105,8 @@ public class OrderService : IOrderService
             DeliveryZoneNameSnapshot = order.DeliveryZoneNameSnapshot,
             DeliveryAddress = order.DeliveryAddress,
             VoucherCode = order.Voucher?.Code,
-            CreatedAt = order.CreatedAt,
+            PaymentId = order.Payment?.Id,
+            CreatedAt = AsUtc(order.CreatedAt),
             Items = order.OrderItems.Select(i => new OrderItemDto
             {
                 Id = i.Id,
@@ -110,4 +119,7 @@ public class OrderService : IOrderService
             }).ToList()
         };
     }
+
+    private static DateTime AsUtc(DateTime value) =>
+        value.Kind == DateTimeKind.Utc ? value : DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }
