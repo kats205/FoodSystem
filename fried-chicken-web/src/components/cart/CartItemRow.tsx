@@ -9,7 +9,7 @@ export function CartItemRow({ item }: { item: CartItem }) {
   return (
     <div
       className="flex items-center gap-4"
-      style={{ padding: '1rem 0', borderBottom: '1px solid var(--color-border)' }}
+      style={{ minHeight: 104, padding: '1rem 0', borderBottom: '1px solid var(--color-border)' }}
     >
       {/* Thumbnail placeholder */}
       <div
