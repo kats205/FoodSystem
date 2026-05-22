@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { QrCode, CheckCircle, Copy, Timer, PartyPopper, Phone } from 'lucide-react';
+import { QrCode, CheckCircle, Copy, Timer, PartyPopper, Phone, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { paymentApi } from '../../api/paymentApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -16,6 +16,10 @@ export default function PaymentPage() {
   const navigate = useNavigate();
   const user = getStoredUser();
   const queryClient = useQueryClient();
+
+  // ── Track status transition to distinguish "Just Paid" vs "Reviewing" ───
+  const initialStatusRef = useRef<string | undefined>(undefined);
+  const [isJustPaid, setIsJustPaid] = useState(false);
 
   // ── Countdown state khi đơn đã PAID ─────────────────────────────────────────
   const [countdown, setCountdown] = useState(REDIRECT_SECONDS);
@@ -32,6 +36,16 @@ export default function PaymentPage() {
       return 5000; // Fallback poll mỗi 5 giây
     },
   });
+
+  useEffect(() => {
+    if (payment && !initialStatusRef.current) {
+      initialStatusRef.current = payment.status;
+    }
+    
+    if (payment?.status === 'PAID' && initialStatusRef.current === 'PENDING') {
+      setIsJustPaid(true);
+    }
+  }, [payment]);
 
   // ── SignalR: refetch ngay khi backend xác nhận thanh toán ─────────────────────
   const handleNotification = useCallback((notification: AppNotification) => {
@@ -84,7 +98,7 @@ export default function PaymentPage() {
 
   // ── Countdown redirect sau khi PAID ──────────────────────────────────────────
   useEffect(() => {
-    if (payment?.status !== 'PAID') return;
+    if (payment?.status !== 'PAID' || !isJustPaid) return;
 
     countdownRef.current = setInterval(() => {
       setCountdown((prev) => {
@@ -100,7 +114,7 @@ export default function PaymentPage() {
     return () => {
       if (countdownRef.current) clearInterval(countdownRef.current);
     };
-  }, [payment?.status, navigate]);
+  }, [payment?.status, isJustPaid, navigate]);
 
 
   // ── Loading ───────────────────────────────────────────────────────────────────
@@ -111,8 +125,57 @@ export default function PaymentPage() {
     </div>
   );
 
-  // ── Màn hình THANH TOÁN THÀNH CÔNG ───────────────────────────────────────────
+  // ── Màn hình THANH TOÁN THÀNH CÔNG HOẶC CHI TIẾT THANH TOÁN ─────────────────
   if (payment.status === 'PAID') {
+    if (!isJustPaid) {
+      return (
+        <div style={{ maxWidth: 800, margin: '4rem auto', padding: '0 1.5rem' }}>
+          <button
+            className="flex items-center gap-1 text-sm mb-6"
+            style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer' }}
+            onClick={() => navigate(`/orders/${orderId}`)}
+          >
+            <ChevronLeft size={16} /> Quay lại chi tiết đơn hàng
+          </button>
+          <div className="card" style={{ padding: '2rem' }}>
+            <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--color-text-primary)' }}>Chi tiết thanh toán</h1>
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-between pb-3 border-b border-gray-100">
+                <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Mã đơn hàng</span>
+                <span className="font-bold">#{payment.orderId}</span>
+              </div>
+              <div className="flex justify-between pb-3 border-b border-gray-100">
+                <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Phương thức</span>
+                <span className="font-bold">{payment.method === 'VIETQR' ? 'Chuyển khoản VietQR' : payment.method}</span>
+              </div>
+              <div className="flex justify-between pb-3 border-b border-gray-100">
+                <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Số tiền</span>
+                <span className="font-bold text-green-600">{payment.amount.toLocaleString('vi-VN')}đ</span>
+              </div>
+              <div className="flex justify-between pb-3 border-b border-gray-100">
+                <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Trạng thái</span>
+                <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Đã thanh toán</span>
+              </div>
+              {payment.transactionCode && (
+                <div className="flex justify-between pb-3 border-b border-gray-100">
+                  <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Mã giao dịch</span>
+                  <span className="font-bold">{payment.transactionCode}</span>
+                </div>
+              )}
+              {payment.paidAt && (
+                <div className="flex justify-between pb-3 border-b border-gray-100">
+                  <span className="text-gray-500 font-semibold uppercase text-xs tracking-wider">Thời gian thanh toán</span>
+                  <span className="font-bold">
+                    {new Date(parseApiDate(payment.paidAt)).toLocaleString('vi-VN')}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div style={{
         minHeight: '80vh',
