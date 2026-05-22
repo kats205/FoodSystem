@@ -4,19 +4,19 @@ interface OrderSummaryProps {
   shippingFee: number;
 }
 
+const Row = ({ label, value, bold }: { label: string; value: string; bold?: boolean }) => (
+  <div className="flex justify-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
+    <span style={{ color: bold ? 'var(--color-text-primary)' : 'var(--color-text-secondary)', fontWeight: bold ? 700 : 400, fontSize: bold ? '1rem' : '0.875rem' }}>
+      {label}
+    </span>
+    <span style={{ color: bold ? 'var(--color-primary)' : 'var(--color-text-primary)', fontWeight: bold ? 700 : 500, fontSize: bold ? '1.1rem' : '0.875rem' }}>
+      {value}
+    </span>
+  </div>
+);
+
 export function OrderSummary({ subtotal, discount, shippingFee }: OrderSummaryProps) {
   const total = subtotal - discount + shippingFee;
-
-  const Row = ({ label, value, bold }: { label: string; value: string; bold?: boolean }) => (
-    <div className="flex justify-between" style={{ padding: '8px 0', borderBottom: '1px solid var(--color-border)' }}>
-      <span style={{ color: bold ? 'var(--color-text-primary)' : 'var(--color-text-secondary)', fontWeight: bold ? 700 : 400, fontSize: bold ? '1rem' : '0.875rem' }}>
-        {label}
-      </span>
-      <span style={{ color: bold ? 'var(--color-primary)' : 'var(--color-text-primary)', fontWeight: bold ? 700 : 500, fontSize: bold ? '1.1rem' : '0.875rem' }}>
-        {value}
-      </span>
-    </div>
-  );
 
   return (
     <div className="card" style={{ padding: '1.25rem' }}>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, Store } from 'lucide-react';
 import { toast } from 'sonner';
@@ -54,9 +54,7 @@ export default function CheckoutPage() {
     ? (voucher?.shippingFeeAfterDiscount ?? deliveryZone?.shippingFee ?? 0)
     : 0;
 
-  useEffect(() => {
-    setVoucher(null);
-  }, [orderType, deliveryZone?.id]);
+
 
   const handleSubmit = async () => {
     if (orderType === 'DELIVERY' && !address.trim()) {

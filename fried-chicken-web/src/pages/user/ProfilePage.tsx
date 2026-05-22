@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../../hooks/useAuth';
 import type { UpdateProfileRequest } from '../../types';
@@ -6,20 +6,11 @@ import type { UpdateProfileRequest } from '../../types';
 export default function ProfilePage() {
   const { user, updateProfile, updateProfileLoading } = useAuth();
   const [form, setForm] = useState<UpdateProfileRequest>({
-    fullName: '',
-    phone: '',
-    defaultAddress: '',
+    fullName: user?.fullName ?? '',
+    phone: user?.phone ?? '',
+    defaultAddress: user?.defaultAddress ?? '',
   });
 
-  useEffect(() => {
-    if (user) {
-      setForm({
-        fullName: user.fullName ?? '',
-        phone: user.phone ?? '',
-        defaultAddress: user.defaultAddress ?? '',
-      });
-    }
-  }, [user?.fullName, user?.phone, user?.defaultAddress]);
 
   const set = (field: keyof UpdateProfileRequest) =>
     (e: React.ChangeEvent<HTMLInputElement>) =>
