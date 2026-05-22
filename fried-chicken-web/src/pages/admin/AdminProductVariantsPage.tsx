@@ -8,6 +8,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 import type { ProductVariant } from '../../types';
 
 interface VarForm { productId: string; size: string; sauce: string; price: string; isAvailable: boolean; }
@@ -55,7 +56,7 @@ export default function AdminProductVariantsPage() {
       }
       qc.invalidateQueries({ queryKey: ['admin-variants'] });
       setOpen(false);
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); } finally { setSaving(false); }
   };
 
   const prodName = (id?: number) => products.find((p) => p.id === id)?.name;
@@ -67,7 +68,7 @@ export default function AdminProductVariantsPage() {
       await adminMenuApi.deleteVariant(variant.id);
       toast.success('Đã xóa biến thể');
       qc.invalidateQueries({ queryKey: ['admin-variants'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); }
   };
 
   return (
@@ -86,6 +87,7 @@ export default function AdminProductVariantsPage() {
           {currentProduct && <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>Món: {currentProduct.name}</p>}
         </div>
         <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm biến thể</button>
+        <RefreshButton queryKeys={[['admin-variants'], ['admin-products']]} />
       </div>
 
       {isLoading ? <LoadingSpinner /> : (

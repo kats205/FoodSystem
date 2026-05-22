@@ -7,6 +7,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 import type { DeliveryZone } from '../../types';
 
 interface ZoneForm { name: string; shippingFee: string; isActive: boolean; }
@@ -38,7 +39,7 @@ export default function AdminDeliveryZonesPage() {
       else { await adminMenuApi.createDeliveryZone(payload); toast.success('Đã tạo khu vực'); }
       qc.invalidateQueries({ queryKey: ['admin-zones'] });
       setOpen(false);
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); } finally { setSaving(false); }
   };
 
   const handleDelete = async (zone: DeliveryZone) => {
@@ -47,14 +48,17 @@ export default function AdminDeliveryZonesPage() {
       await adminMenuApi.deleteDeliveryZone(zone.id);
       toast.success('Đã xóa khu vực giao hàng');
       qc.invalidateQueries({ queryKey: ['admin-zones'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); }
   };
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Khu vực giao hàng</h1>
-        <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm khu vực</button>
+        <div className="flex items-center gap-2">
+          <RefreshButton queryKeys={[['admin-zones']]} />
+          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm khu vực</button>
+        </div>
       </div>
 
       {isLoading ? <LoadingSpinner /> : (

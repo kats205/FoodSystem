@@ -7,6 +7,7 @@ import { adminMenuApi } from '../../api/adminApi';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
+import { RefreshButton } from '../../components/common/RefreshButton';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
 import type { Combo, Product, ProductVariant } from '../../types';
 
@@ -115,7 +116,7 @@ export default function AdminCombosPage() {
       else { await adminMenuApi.createCombo(payload); toast.success('Đã tạo combo'); }
       qc.invalidateQueries({ queryKey: ['admin-combos'] });
       setOpen(false);
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); } finally { setSaving(false); }
   };
 
   const handleToggleAvailability = async (combo: Combo) => {
@@ -123,7 +124,7 @@ export default function AdminCombosPage() {
       await adminMenuApi.setComboAvailability(combo.id, !combo.isAvailable);
       toast.success(combo.isAvailable ? 'Đã ẩn combo' : 'Đã hiện combo');
       qc.invalidateQueries({ queryKey: ['admin-combos'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); }
   };
 
   const handleDelete = async (combo: Combo) => {
@@ -132,7 +133,7 @@ export default function AdminCombosPage() {
       await adminMenuApi.deleteCombo(combo.id);
       toast.success('Đã xóa combo');
       qc.invalidateQueries({ queryKey: ['admin-combos'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); }
   };
 
   const variantLabel = (variant: ProductVariant, product: Product) => {
@@ -157,7 +158,10 @@ export default function AdminCombosPage() {
       </button>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý Combo</h1>
-        <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm combo</button>
+        <div className="flex items-center gap-2">
+          <RefreshButton queryKeys={[['admin-combos']]} />
+          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm combo</button>
+        </div>
       </div>
 
       {isLoading ? <LoadingSpinner /> : (

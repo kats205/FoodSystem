@@ -6,6 +6,7 @@ import { adminOrdersApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 
 const STATUS_OPTS = ['', 'PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'];
 const STATUS_LABELS: Record<string, string> = {
@@ -34,7 +35,10 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--color-primary-dark)' }}>Quản lý đơn hàng</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý đơn hàng</h1>
+        <RefreshButton queryKeys={[['admin-orders', statusFilter, typeFilter]]} />
+      </div>
 
       {/* Filters */}
       <div className="flex gap-3 mb-4">

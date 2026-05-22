@@ -7,6 +7,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 
 interface Voucher {
   id: number;
@@ -73,7 +74,7 @@ export default function AdminVouchersPage() {
       else { await adminMenuApi.createVoucher(payload); toast.success('Đã tạo voucher'); }
       qc.invalidateQueries({ queryKey: ['admin-vouchers'] });
       setOpen(false);
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); } finally { setSaving(false); }
   };
 
   const handleDelete = async (voucher: Voucher) => {
@@ -82,14 +83,17 @@ export default function AdminVouchersPage() {
       await adminMenuApi.deleteVoucher(voucher.id);
       toast.success('Đã xóa voucher');
       qc.invalidateQueries({ queryKey: ['admin-vouchers'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra'); toast.error(errorMsg); }
   };
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý Voucher</h1>
-        <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Tạo voucher</button>
+        <div className="flex items-center gap-2">
+          <RefreshButton queryKeys={[['admin-vouchers']]} />
+          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Tạo voucher</button>
+        </div>
       </div>
 
       {isLoading ? <LoadingSpinner /> : (

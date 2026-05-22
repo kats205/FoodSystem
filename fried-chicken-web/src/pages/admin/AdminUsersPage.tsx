@@ -7,6 +7,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 
 type UserForm = {
   fullName: string;
@@ -98,9 +99,12 @@ export default function AdminUsersPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý người dùng</h1>
-        <button className="btn-primary flex items-center gap-2" onClick={openAdd}>
-          <Plus size={16} /> Thêm người dùng
-        </button>
+        <div className="flex items-center gap-2">
+          <RefreshButton queryKeys={[['admin-users']]} />
+          <button className="btn-primary flex items-center gap-2" onClick={openAdd}>
+            <Plus size={16} /> Thêm người dùng
+          </button>
+        </div>
       </div>
 
       {isLoading ? <LoadingSpinner /> : (

@@ -68,7 +68,8 @@ export default function AdminOrderDetailPage() {
       toast.success(`Đã cập nhật: ${STATUS_LABELS[nextStatus]}`);
       invalidate();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.response?.data || 'Cập nhật thất bại');
+      const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Cập nhật thất bại');
+      toast.error(errorMsg);
     }
   };
 
@@ -79,7 +80,8 @@ export default function AdminOrderDetailPage() {
       setCancelOpen(false);
       invalidate();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || err.response?.data || 'Huỷ thất bại');
+      const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Huỷ thất bại');
+      toast.error(errorMsg);
     }
   };
 

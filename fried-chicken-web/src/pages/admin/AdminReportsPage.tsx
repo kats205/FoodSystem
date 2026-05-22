@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { adminReportsApi } from '../../api/adminApi';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import type { RevenueReport, TopSellingItem } from '../../types';
 
@@ -48,7 +49,10 @@ export default function AdminReportsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6" style={{ color: 'var(--color-primary-dark)' }}>Báo cáo & Thống kê</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Báo cáo &amp; Thống kê</h1>
+        <RefreshButton queryKeys={[['report-revenue-weekly'], ['report-revenue-monthly'], ['report-top-products'], ['report-top-combos']]} />
+      </div>
 
       <div className="flex gap-2 mb-6" style={{ borderBottom: '2px solid var(--color-border)', paddingBottom: 0 }}>
         {tabs.map((t) => (

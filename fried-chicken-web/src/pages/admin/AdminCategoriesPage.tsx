@@ -8,6 +8,7 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
 import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
 import { useAdminPagination } from '../../components/common/useAdminPagination';
+import { RefreshButton } from '../../components/common/RefreshButton';
 import type { Category } from '../../types';
 
 interface CatForm { name: string; description: string; isActive: boolean; }
@@ -46,7 +47,10 @@ export default function AdminCategoriesPage() {
       }
       qc.invalidateQueries({ queryKey: ['admin-categories'] });
       setOpen(false);
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+    } catch (err: any) { 
+      const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra');
+      toast.error(errorMsg); 
+    } finally { setSaving(false); }
   };
 
   const handleDelete = async (category: Category) => {
@@ -56,7 +60,10 @@ export default function AdminCategoriesPage() {
       toast.success('Đã xóa danh mục');
       qc.invalidateQueries({ queryKey: ['admin-categories'] });
       qc.invalidateQueries({ queryKey: ['admin-products'] });
-    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+    } catch (err: any) { 
+      const errorMsg = err.response?.data?.message || err.response?.data?.detail || (typeof err.response?.data === 'string' ? err.response.data : 'Có lỗi xảy ra');
+      toast.error(errorMsg); 
+    }
   };
 
   return (
@@ -71,7 +78,10 @@ export default function AdminCategoriesPage() {
       </button>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Quản lý danh mục</h1>
-        <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm danh mục</button>
+        <div className="flex items-center gap-2">
+          <RefreshButton queryKeys={[['admin-categories']]} />
+          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={16} /> Thêm danh mục</button>
+        </div>
       </div>
 
       {isLoading ? <LoadingSpinner /> : (
