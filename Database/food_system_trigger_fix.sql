@@ -187,7 +187,7 @@ BEGIN
                  OR (d.status = 'PREPARING'            AND i.status IN ('READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'))
                  OR (d.status = 'DELIVERING'           AND i.status IN ('COMPLETED', 'CANCELLED'))
                 -- DINE_IN flow (admin confirms manually)
-                 OR (d.status = 'PENDING_CONFIRMATION' AND i.status IN ('PREPARING', 'CANCELLED'))
+                 OR (d.status = 'PENDING_CONFIRMATION' AND i.status IN ('CONFIRMED', 'PREPARING', 'CANCELLED'))
                  OR (d.status = 'READY'                AND i.status IN ('COMPLETED', 'CANCELLED'))
               )
         )
