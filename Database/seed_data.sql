@@ -17,11 +17,10 @@ BEGIN TRANSACTION;
 -- ====================================================================
 INSERT INTO delivery_zones(name, shipping_fee, is_active, created_at, updated_at) VALUES
 -- Cực gần (Cùng khu vực cửa hàng)
-(N'Thủ Đức', 10000, 1, GETDATE(), GETDATE()),
-(N'Dĩ An (Bình Dương)', 10000, 1, GETDATE(), GETDATE()),
+(N'Thủ Đức', 0, 1, GETDATE(), GETDATE()),
+(N'Dĩ An (Bình Dương)', 0, 1, GETDATE(), GETDATE()),
 
 -- Gần (Lân cận Thủ Đức/Dĩ An)
-(N'Quận 9', 15000, 1, GETDATE(), GETDATE()),
 (N'Quận 2', 15000, 1, GETDATE(), GETDATE()),
 (N'Bình Thạnh', 20000, 1, GETDATE(), GETDATE()),
 (N'Thuận An (Bình Dương)', 20000, 1, GETDATE(), GETDATE()),

@@ -40,7 +40,46 @@ IF OBJECT_ID(N'dbo.trg_ratings_validate_completed_paid_order', N'TR') IS NOT NUL
 GO
 
 /* ============================================================================
-   9. DATA QUALITY TRIGGERS
+   CHECK CONSTRAINTS PATCH
+   Thêm đầy đủ các status: CONFIRMED, READY, DELIVERING
+   (Chạy 1 lần nếu DB đã tồn tại với constraints cũ)
+============================================================================ */
+
+-- Cập nhật constraint status trên bảng orders
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'ck_orders_status' AND parent_object_id = OBJECT_ID('orders'))
+    ALTER TABLE dbo.orders DROP CONSTRAINT ck_orders_status;
+GO
+ALTER TABLE dbo.orders ADD CONSTRAINT ck_orders_status
+    CHECK (status IN (
+        'PENDING_PAYMENT', 'PENDING_CONFIRMATION', 'CONFIRMED',
+        'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'
+    ));
+GO
+
+-- Cập nhật constraint new_status trên bảng order_status_histories
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'ck_order_status_histories_new_status' AND parent_object_id = OBJECT_ID('order_status_histories'))
+    ALTER TABLE dbo.order_status_histories DROP CONSTRAINT ck_order_status_histories_new_status;
+GO
+ALTER TABLE dbo.order_status_histories ADD CONSTRAINT ck_order_status_histories_new_status
+    CHECK (new_status IN (
+        'PENDING_PAYMENT', 'PENDING_CONFIRMATION', 'CONFIRMED',
+        'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'
+    ));
+GO
+
+-- Cập nhật constraint old_status trên bảng order_status_histories
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'ck_order_status_histories_old_status' AND parent_object_id = OBJECT_ID('order_status_histories'))
+    ALTER TABLE dbo.order_status_histories DROP CONSTRAINT ck_order_status_histories_old_status;
+GO
+ALTER TABLE dbo.order_status_histories ADD CONSTRAINT ck_order_status_histories_old_status
+    CHECK (old_status IS NULL OR old_status IN (
+        'PENDING_PAYMENT', 'PENDING_CONFIRMATION', 'CONFIRMED',
+        'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'
+    ));
+GO
+
+/* ============================================================================
+   DATA QUALITY TRIGGERS
 ============================================================================ */
 
 CREATE TRIGGER dbo.trg_product_variants_validate_sellable_type
@@ -142,9 +181,14 @@ BEGIN
             JOIN deleted d ON d.id = i.id
             WHERE i.status <> d.status
               AND NOT (
-                    (d.status = 'PENDING_PAYMENT' AND i.status IN ('PENDING_CONFIRMATION', 'CANCELLED'))
+                -- DELIVERY flow (SePay webhook -> auto CONFIRMED)
+                    (d.status = 'PENDING_PAYMENT'      AND i.status IN ('CONFIRMED', 'PENDING_CONFIRMATION', 'CANCELLED'))
+                 OR (d.status = 'CONFIRMED'            AND i.status IN ('PREPARING', 'CANCELLED'))
+                 OR (d.status = 'PREPARING'            AND i.status IN ('READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'))
+                 OR (d.status = 'DELIVERING'           AND i.status IN ('COMPLETED', 'CANCELLED'))
+                -- DINE_IN flow (admin confirms manually)
                  OR (d.status = 'PENDING_CONFIRMATION' AND i.status IN ('PREPARING', 'CANCELLED'))
-                 OR (d.status = 'PREPARING' AND i.status IN ('COMPLETED', 'CANCELLED'))
+                 OR (d.status = 'READY'                AND i.status IN ('COMPLETED', 'CANCELLED'))
               )
         )
         BEGIN

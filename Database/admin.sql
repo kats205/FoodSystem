@@ -12,10 +12,10 @@ VALUES
     GETDATE()
 ),
 (
-    N'Bảo Khánh', 
+    N'Bảo Khanh', 
     'npbaokhanhpro@gmail.com', 
     '$2b$10$.GK.TlR3wTvmP9uDOON11.3VQBoPM81Efd7oFOCegZf5/KxohKaOO', 
-    '0912345678', 
+    '0342940510', 
     N'Khu phố 6, Linh Trung, Thủ Đức', 
     'USER', 
     'ACTIVE', 
