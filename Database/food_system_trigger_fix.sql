@@ -183,7 +183,7 @@ BEGIN
               AND NOT (
                 -- DELIVERY flow (SePay webhook -> auto CONFIRMED)
                     (d.status = 'PENDING_PAYMENT'      AND i.status IN ('CONFIRMED', 'PENDING_CONFIRMATION', 'CANCELLED'))
-                 OR (d.status = 'CONFIRMED'            AND i.status IN ('PREPARING', 'CANCELLED'))
+                 OR (d.status = 'CONFIRMED'            AND i.status IN ('PREPARING', 'COMPLETED', 'CANCELLED'))
                  OR (d.status = 'PREPARING'            AND i.status IN ('READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'))
                  OR (d.status = 'DELIVERING'           AND i.status IN ('COMPLETED', 'CANCELLED'))
                 -- DINE_IN flow (admin confirms manually)
