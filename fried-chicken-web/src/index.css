@@ -229,6 +229,12 @@ body {
   overflow: hidden;
 }
 
+.voucher-slider-viewport--static {
+  width: fit-content;
+  max-width: 100%;
+  overflow: visible;
+}
+
 .voucher-slider-track {
   display: flex;
   gap: 16px;

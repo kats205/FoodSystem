@@ -21,25 +21,26 @@ export function VoucherSlider() {
   const isAnimatingRef = useRef(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const [visibleCount, setVisibleCount] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(4);
 
   const { data: vouchers = [] } = useQuery({
     queryKey: ['vouchers', 'active'],
     queryFn: voucherApi.getActiveVouchers,
   });
 
-  // Build list: [clone of last N] + originals + [clone of first N]
-  // Using visibleCount+1 clones on each side guarantees no blank space visible
+  const canSlide = vouchers.length > visibleCount;
+
+  // Build list only when the carousel has hidden items to reveal.
   const { displayList, clonesBefore } = useMemo(() => {
-    if (vouchers.length <= 1) return { displayList: vouchers, clonesBefore: 0 };
-    const cloneCount = visibleCount + 1;
+    if (!canSlide) return { displayList: vouchers, clonesBefore: 0 };
+    const cloneCount = Math.min(vouchers.length, visibleCount + 1);
     const before = vouchers.slice(-cloneCount);
     const after = vouchers.slice(0, cloneCount);
     return {
       displayList: [...before, ...vouchers, ...after],
       clonesBefore: cloneCount,
     };
-  }, [vouchers, visibleCount]);
+  }, [canSlide, vouchers, visibleCount]);
 
   // Jump DOM directly without React re-render
   const jumpTo = useCallback((index: number, withTransition: boolean) => {
@@ -54,18 +55,27 @@ export function VoucherSlider() {
     track.style.transform = `translate3d(-${index * SLIDE_STEP}px, 0, 0)`;
   }, []);
 
-  // Initialize position to start of real items (after the before-clones)
+  // Initialize position to start of real items, or reset when all vouchers fit.
   useEffect(() => {
-    if (vouchers.length <= 1 || !trackRef.current) return;
-    // No transition on init
-    trackRef.current.style.transition = 'none';
-    trackRef.current.style.transform = `translate3d(-${clonesBefore * SLIDE_STEP}px, 0, 0)`;
+    const track = trackRef.current;
+    if (!track) return;
+
+    isAnimatingRef.current = false;
+    track.style.transition = 'none';
+
+    if (!canSlide) {
+      track.style.transform = 'translate3d(0, 0, 0)';
+      currentIndexRef.current = 0;
+      return;
+    }
+
+    track.style.transform = `translate3d(-${clonesBefore * SLIDE_STEP}px, 0, 0)`;
     currentIndexRef.current = clonesBefore;
-  }, [vouchers.length, clonesBefore]);
+  }, [canSlide, vouchers.length, clonesBefore]);
 
   // Handle transitionend: if we slid into clone territory, jump to real item silently
   const handleTransitionEnd = useCallback(() => {
-    if (vouchers.length <= 1) return;
+    if (!canSlide) return;
     isAnimatingRef.current = false;
 
     const realEnd = clonesBefore + vouchers.length; // first clone-after index
@@ -81,18 +91,18 @@ export function VoucherSlider() {
     }
     // Force reflow so browser applies the no-transition jump before next frame
     void trackRef.current?.offsetHeight;
-  }, [vouchers.length, clonesBefore, jumpTo]);
+  }, [canSlide, vouchers.length, clonesBefore, jumpTo]);
 
   const slideTo = useCallback((direction: 1 | -1) => {
-    if (vouchers.length <= 1) return;
+    if (!canSlide) return;
     if (isAnimatingRef.current) return; // block click during animation
     isAnimatingRef.current = true;
     jumpTo(currentIndexRef.current + direction, true);
-  }, [vouchers.length, jumpTo]);
+  }, [canSlide, jumpTo]);
 
   // Auto-slide interval
   useEffect(() => {
-    if (vouchers.length <= 1) return;
+    if (!canSlide) return;
     intervalRef.current = setInterval(() => {
       if (pausedRef.current) return;
       if (isAnimatingRef.current) return;
@@ -102,7 +112,7 @@ export function VoucherSlider() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [vouchers.length, jumpTo]);
+  }, [canSlide, jumpTo]);
 
   // ResizeObserver for visible count
   useEffect(() => {
@@ -136,7 +146,7 @@ export function VoucherSlider() {
           <Tag size={20} style={{ color: 'var(--color-primary)' }} />
           Ưu đãi đang có
         </h2>
-        {vouchers.length > 1 && (
+        {canSlide && (
           <div className="flex gap-2">
             <button className="btn-icon" onClick={() => slideTo(-1)} aria-label="Voucher trước">
               <ChevronLeft size={16} />
@@ -154,7 +164,7 @@ export function VoucherSlider() {
         onMouseLeave={() => { pausedRef.current = false; }}
         onFocus={() => { pausedRef.current = true; }}
         onBlur={() => { pausedRef.current = false; }}
-        className="voucher-slider-viewport"
+        className={`voucher-slider-viewport${canSlide ? '' : ' voucher-slider-viewport--static'}`}
       >
         <div
           ref={trackRef}
