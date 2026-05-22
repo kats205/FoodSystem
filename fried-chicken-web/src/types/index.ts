@@ -240,8 +240,8 @@ export interface PaymentDto {
 
 // ── Rating ────────────────────────────────────────────────────────────────────
 export interface CreateRatingRequest {
-  sellableItemId: number;
-  rating: number;
+  orderItemId: number;
+  star: number;
 }
 
 // ── Admin ─────────────────────────────────────────────────────────────────────

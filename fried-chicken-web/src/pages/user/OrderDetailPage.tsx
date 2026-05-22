@@ -30,6 +30,7 @@ export default function OrderDetailPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [ratingMap, setRatingMap] = useState<Record<number, number>>({});
   const [submittingRating, setSubmittingRating] = useState<number | null>(null);
+  const [ratedItems, setRatedItems] = useState<Set<number>>(new Set());
   const [showItems, setShowItems] = useState(true);
 
   const { data: order, isLoading } = useQuery({
@@ -56,15 +57,18 @@ export default function OrderDetailPage() {
     }
   };
 
-  const handleRate = async (sellableItemId: number, orderItemId: number) => {
+  const handleRate = async (orderItemId: number) => {
     const star = ratingMap[orderItemId];
     if (!star) { toast.error('Vui lòng chọn số sao'); return; }
     setSubmittingRating(orderItemId);
     try {
-      await ratingApi.create({ sellableItemId, rating: star });
+      await ratingApi.create({ orderItemId, star });
+      setRatedItems((prev) => new Set(prev).add(orderItemId));
+      queryClient.invalidateQueries({ queryKey: ['order', id] });
       toast.success('Cảm ơn bạn đã đánh giá!');
-    } catch {
-      toast.error('Gửi đánh giá thất bại');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: string } }).response?.data;
+      toast.error(typeof msg === 'string' ? msg : 'Gửi đánh giá thất bại');
     } finally {
       setSubmittingRating(null);
     }
@@ -128,19 +132,31 @@ export default function OrderDetailPage() {
 
                 {/* Rating for completed orders */}
                 {order.status === 'COMPLETED' && item.sellableItemId && (
-                  <div className="flex items-center gap-3 mt-2">
-                    <StarRating
-                      value={ratingMap[item.id] ?? 0}
-                      onChange={(star) => setRatingMap((prev) => ({ ...prev, [item.id]: star }))}
-                      size={18}
-                    />
-                    <button
-                      className="btn-secondary btn-sm"
-                      disabled={submittingRating === item.id}
-                      onClick={() => handleRate(item.sellableItemId!, item.id)}
-                    >
-                      {submittingRating === item.id ? '...' : 'Gửi đánh giá'}
-                    </button>
+                  <div className="mt-2">
+                    {item.rating != null || ratedItems.has(item.id) ? (
+                      <div className="flex items-center gap-2" style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
+                        <span style={{ color: '#f59e0b', fontSize: '1rem' }}>
+                          {'\u2605'.repeat(item.rating ?? ratingMap[item.id] ?? 0)}
+                          {'\u2606'.repeat(5 - (item.rating ?? ratingMap[item.id] ?? 0))}
+                        </span>
+                        <span>Đã đánh giá</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <StarRating
+                          value={ratingMap[item.id] ?? 0}
+                          onChange={(star) => setRatingMap((prev) => ({ ...prev, [item.id]: star }))}
+                          size={18}
+                        />
+                        <button
+                          className="btn-secondary btn-sm"
+                          disabled={submittingRating === item.id || !ratingMap[item.id]}
+                          onClick={() => handleRate(item.id)}
+                        >
+                          {submittingRating === item.id ? 'Đang gửi...' : 'Gửi đánh giá'}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
