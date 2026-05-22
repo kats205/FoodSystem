@@ -74,7 +74,8 @@ export function VoucherSlider() {
   }, [canSlide, vouchers.length, clonesBefore]);
 
   // Handle transitionend: if we slid into clone territory, jump to real item silently
-  const handleTransitionEnd = useCallback(() => {
+  const handleTransitionEnd = useCallback((e: React.TransitionEvent<HTMLDivElement>) => {
+    if (e.target !== trackRef.current || e.propertyName !== 'transform') return;
     if (!canSlide) return;
     isAnimatingRef.current = false;
 
