@@ -21,21 +21,22 @@ public class CreateProductRequest
 public class CreateProductVariantRequest
 {
     [Required] public long ProductId { get; set; }
-    [Required] public string Size { get; set; } = string.Empty;
-    [Required] public string Sauce { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = true)] public string Size { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = true)] public string Sauce { get; set; } = string.Empty;
     [Required] public decimal Price { get; set; }
 }
 
 public class UpdateProductVariantRequest
 {
-    [Required] public string Size { get; set; } = string.Empty;
-    [Required] public string Sauce { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = true)] public string Size { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = true)] public string Sauce { get; set; } = string.Empty;
     [Required] public decimal Price { get; set; }
 }
 
 public class ComboItemRequest
 {
-    [Required] public long ProductId { get; set; }
+    public long ProductId { get; set; }
+    public long? ProductVariantId { get; set; }
     [Required] public int Quantity { get; set; }
 }
 
@@ -65,4 +66,9 @@ public class CreateVoucherRequest
     public int? UsageLimit { get; set; }
     public int? UsageLimitPerUser { get; set; }
     [Required] public string Status { get; set; } = "ACTIVE";
+}
+
+public class SetAvailabilityRequest
+{
+    public bool IsAvailable { get; set; }
 }

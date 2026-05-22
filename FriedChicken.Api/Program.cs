@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using FriedChicken.Api.Data;
 using FriedChicken.Api.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -59,7 +60,10 @@ builder.Services.AddCors(options =>
 });
 
 // ── Controllers & Swagger ─────────────────────────────────────────────────────
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+});
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
