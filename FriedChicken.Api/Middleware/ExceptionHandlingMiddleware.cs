@@ -22,7 +22,9 @@ public class ExceptionHandlingMiddleware
             _logger.LogError(ex, "Unhandled exception");
             context.Response.StatusCode = 500;
             context.Response.ContentType = "application/json";
-            await context.Response.WriteAsJsonAsync(new { error = "An unexpected error occurred." });
+            var actualError = ex.InnerException?.Message ?? ex.Message;
+            var response = new { error = "An unexpected error occurred.", detail = actualError, type = ex.GetType().Name };
+            await context.Response.WriteAsJsonAsync(response);
         }
     }
 }

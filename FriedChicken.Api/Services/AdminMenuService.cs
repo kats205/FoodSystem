@@ -51,6 +51,33 @@ public class AdminMenuService : IAdminMenuService
 
     public async Task<Category> CreateCategoryAsync(CreateCategoryRequest request)
     {
+        var existing = await _context.Categories
+            .IgnoreQueryFilters()
+            .Include(c => c.Products)
+                .ThenInclude(p => p.ProductVariants)
+                    .ThenInclude(v => v.SellableItem)
+            .FirstOrDefaultAsync(c => c.Name == request.Name);
+
+        if (existing != null)
+        {
+            if (existing.DeletedAt != null)
+            {
+                var now = DateTime.UtcNow;
+                existing.DeletedAt = null;
+                existing.Description = request.Description;
+                existing.IsActive = request.IsActive;
+                existing.UpdatedAt = now;
+
+                // Khôi phục các sản phẩm và biến thể đã bị ẩn cùng category
+                foreach (var product in existing.Products.Where(p => p.DeletedAt != null))
+                    RestoreProduct(product, now);
+
+                await _context.SaveChangesAsync();
+                return existing;
+            }
+            throw new InvalidOperationException("Tên danh mục này đã tồn tại.");
+        }
+
         var category = new Category
         {
             Name = request.Name,
@@ -64,13 +91,43 @@ public class AdminMenuService : IAdminMenuService
 
     public async Task<Category> UpdateCategoryAsync(long id, CreateCategoryRequest request)
     {
-        var category = await _context.Categories.FindAsync(id);
+        var category = await _context.Categories
+            .Include(c => c.Products)
+                .ThenInclude(p => p.ProductVariants)
+                    .ThenInclude(v => v.SellableItem)
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
         if (category == null) throw new KeyNotFoundException("Category not found.");
-        
+
+        var now = DateTime.UtcNow;
+        var wasActive = category.IsActive;
         category.Name = request.Name;
         category.Description = request.Description;
         category.IsActive = request.IsActive;
-        category.UpdatedAt = DateTime.UtcNow;
+        category.UpdatedAt = now;
+
+        // Nếu danh mục bị ẩn → tự động ẩn tất cả sản phẩm đang hoạt động
+        if (wasActive && !request.IsActive)
+        {
+            foreach (var product in category.Products.Where(p => p.DeletedAt == null && p.IsAvailable))
+            {
+                product.IsAvailable = false;
+                product.UpdatedAt = now;
+                foreach (var variant in product.ProductVariants.Where(v => v.DeletedAt == null))
+                {
+                    if (variant.SellableItem != null)
+                    {
+                        variant.SellableItem.IsActive = false;
+                        variant.SellableItem.UpdatedAt = now;
+                    }
+                }
+            }
+        }
+        // Nếu danh mục được bật lại → khôi phục tất cả sản phẩm và biến thể
+        else if (!wasActive && request.IsActive)
+        {
+            foreach (var product in category.Products.Where(p => p.DeletedAt == null))
+                RestoreProduct(product, now);
+        }
 
         await _context.SaveChangesAsync();
         return category;
@@ -78,13 +135,19 @@ public class AdminMenuService : IAdminMenuService
 
     public async Task<Product> CreateProductAsync(CreateProductRequest request)
     {
+        // Nếu danh mục đang ẩn, tự động set sản phẩm về ẨN
+        var category = await _context.Categories.FindAsync(request.CategoryId);
+        var isAvailable = request.IsAvailable;
+        if (category != null && !category.IsActive)
+            isAvailable = false;
+
         var product = new Product
         {
             CategoryId = request.CategoryId,
             Name = request.Name,
             Description = request.Description,
             ImageUrl = request.ImageUrl,
-            IsAvailable = request.IsAvailable
+            IsAvailable = isAvailable
         };
         _context.Products.Add(product);
         await _context.SaveChangesAsync();
@@ -510,5 +573,27 @@ public class AdminMenuService : IAdminMenuService
         variant.SellableItem.IsActive = false;
         variant.SellableItem.DeletedAt = now;
         variant.SellableItem.UpdatedAt = now;
+    }
+
+    private static void RestoreProduct(Product product, DateTime now)
+    {
+        product.IsAvailable = true;
+        product.DeletedAt = null;
+        product.UpdatedAt = now;
+
+        foreach (var variant in product.ProductVariants.Where(v => v.DeletedAt != null))
+            RestoreVariant(variant, now);
+    }
+
+    private static void RestoreVariant(ProductVariant variant, DateTime now)
+    {
+        variant.DeletedAt = null;
+        variant.UpdatedAt = now;
+        if (variant.SellableItem != null)
+        {
+            variant.SellableItem.IsActive = true;
+            variant.SellableItem.DeletedAt = null;
+            variant.SellableItem.UpdatedAt = now;
+        }
     }
 }
