@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Pencil, ArrowLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 import type { Category } from '../../types';
 
 interface CatForm { name: string; description: string; isActive: boolean; }
@@ -19,16 +20,13 @@ export default function AdminCategoriesPage() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CatForm>(EMPTY);
   const [saving, setSaving] = useState(false);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 10;
 
   const { data: cats = [], isLoading } = useQuery({
     queryKey: ['admin-categories'],
     queryFn: adminMenuApi.getCategories,
   });
 
-  const totalPages = Math.ceil(cats.length / itemsPerPage);
-  const currentCats = cats.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const { page, setPage, totalPages, pageItems: currentCats, fillerRows, hasPagination } = useAdminPagination(cats);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (c: Category) => { setEditing(c); setForm({ name: c.name, description: c.description ?? '', isActive: c.isActive }); setOpen(true); };
@@ -48,7 +46,17 @@ export default function AdminCategoriesPage() {
       }
       qc.invalidateQueries({ queryKey: ['admin-categories'] });
       setOpen(false);
-    } catch { toast.error('Lưu thất bại'); } finally { setSaving(false); }
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+  };
+
+  const handleDelete = async (category: Category) => {
+    if (!window.confirm(`Xóa danh mục "${category.name}"? Các món trong danh mục này cũng sẽ bị ẩn.`)) return;
+    try {
+      await adminMenuApi.deleteCategory(category.id);
+      toast.success('Đã xóa danh mục');
+      qc.invalidateQueries({ queryKey: ['admin-categories'] });
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
   };
 
   return (
@@ -83,17 +91,21 @@ export default function AdminCategoriesPage() {
                     </span>
                   </td>
                   <td>
-                    <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(c)}><Pencil size={15} /></button>
+                    <div className="flex gap-2">
+                      <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(c)} title="Sửa"><Pencil size={15} /></button>
+                      <button className="btn-icon" style={{ border: 'none', color: 'var(--color-error)' }} onClick={() => handleDelete(c)} title="Xóa"><Trash2 size={15} /></button>
+                    </div>
                   </td>
                 </tr>
               ))}
+              <TableFillerRows count={fillerRows} colSpan={4} />
             </tbody>
           </table>
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      {!isLoading && hasPagination && (
+        <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa danh mục' : 'Thêm danh mục'}>

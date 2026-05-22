@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, ArrowLeft } from 'lucide-react';
+import { Plus, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 import type { ProductVariant } from '../../types';
 
 interface VarForm { productId: string; size: string; sauce: string; price: string; isAvailable: boolean; }
@@ -21,8 +22,6 @@ export default function AdminProductVariantsPage() {
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [form, setForm] = useState<VarForm>(EMPTY(productId));
   const [saving, setSaving] = useState(false);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 10;
 
   const { data: products = [] } = useQuery({ queryKey: ['admin-products'], queryFn: adminMenuApi.getProducts });
   const { data: variants = [], isLoading } = useQuery({
@@ -30,8 +29,7 @@ export default function AdminProductVariantsPage() {
     queryFn: () => adminMenuApi.getVariants(productId ? Number(productId) : undefined),
   });
 
-  const totalPages = Math.ceil(variants.length / itemsPerPage);
-  const currentVariants = variants.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const { page, setPage, totalPages, pageItems: currentVariants, fillerRows, hasPagination } = useAdminPagination(variants);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY(productId)); setOpen(true); };
   const openEdit = (v: ProductVariant) => {
@@ -57,11 +55,20 @@ export default function AdminProductVariantsPage() {
       }
       qc.invalidateQueries({ queryKey: ['admin-variants'] });
       setOpen(false);
-    } catch { toast.error('Lưu thất bại'); } finally { setSaving(false); }
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
   };
 
   const prodName = (id?: number) => products.find((p) => p.id === id)?.name;
   const currentProduct = productId ? products.find((p) => p.id === Number(productId)) : null;
+
+  const handleDelete = async (variant: ProductVariant) => {
+    if (!window.confirm('Xóa biến thể này?')) return;
+    try {
+      await adminMenuApi.deleteVariant(variant.id);
+      toast.success('Đã xóa biến thể');
+      qc.invalidateQueries({ queryKey: ['admin-variants'] });
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+  };
 
   return (
     <div>
@@ -92,16 +99,22 @@ export default function AdminProductVariantsPage() {
                   <td className="font-semibold">{v.size ?? '—'}</td>
                   <td>{v.sauce ?? '—'}</td>
                   <td className="font-semibold" style={{ color: 'var(--color-primary)' }}>{v.price.toLocaleString('vi-VN')}đ</td>
-                  <td><button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(v)}><Pencil size={15} /></button></td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(v)} title="Sửa"><Pencil size={15} /></button>
+                      <button className="btn-icon" style={{ border: 'none', color: 'var(--color-error)' }} onClick={() => handleDelete(v)} title="Xóa"><Trash2 size={15} /></button>
+                    </div>
+                  </td>
                 </tr>
               ))}
+              <TableFillerRows count={fillerRows} colSpan={5} />
             </tbody>
           </table>
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      {!isLoading && hasPagination && (
+        <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa biến thể' : 'Thêm biến thể'}>

@@ -5,7 +5,10 @@ export type OrderType = 'DELIVERY' | 'PICKUP';
 export type OrderStatus =
   | 'PENDING_PAYMENT'
   | 'PENDING_CONFIRMATION'
+  | 'CONFIRMED'
   | 'PREPARING'
+  | 'READY'
+  | 'DELIVERING'
   | 'COMPLETED'
   | 'CANCELLED';
 export type PaymentMethod = 'VIETQR';
@@ -78,7 +81,10 @@ export interface ProductVariant {
 
 export interface ComboItem {
   productId: number;
+  productVariantId?: number;
   productName: string;
+  size?: string;
+  sauce?: string;
   quantity: number;
 }
 
@@ -240,7 +246,7 @@ export interface PaymentDto {
 
 // ── Rating ────────────────────────────────────────────────────────────────────
 export interface CreateRatingRequest {
-  orderItemId: number;
+  orderId: number;
   star: number;
 }
 

@@ -187,6 +187,11 @@ body {
   color: var(--color-text-primary);
 }
 .data-table tbody tr:hover { background: rgba(0,0,0,0.02); }
+.data-table .table-filler-row:hover { background: transparent; }
+.data-table .table-filler-row td {
+  color: transparent;
+  pointer-events: none;
+}
 
 /* ── Button Variants ──────────────────────────────────────────────────────────── */
 .btn-danger {

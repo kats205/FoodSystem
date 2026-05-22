@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Settings, ArrowLeft } from 'lucide-react';
+import { Plus, Pencil, Settings, Trash2, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 import type { Product } from '../../types';
 
 interface ProdForm { categoryId: string; name: string; description: string; imageUrl: string; isAvailable: boolean; }
@@ -19,14 +20,11 @@ export default function AdminProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [form, setForm] = useState<ProdForm>(EMPTY);
   const [saving, setSaving] = useState(false);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 10;
 
   const { data: products = [], isLoading } = useQuery({ queryKey: ['admin-products'], queryFn: adminMenuApi.getProducts });
   const { data: categories = [] } = useQuery({ queryKey: ['admin-categories'], queryFn: adminMenuApi.getCategories });
 
-  const totalPages = Math.ceil(products.length / itemsPerPage);
-  const currentProducts = products.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const { page, setPage, totalPages, pageItems: currentProducts, fillerRows, hasPagination } = useAdminPagination(products);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (p: Product) => {
@@ -46,10 +44,20 @@ export default function AdminProductsPage() {
       else { await adminMenuApi.createProduct(payload); toast.success('Đã tạo món ăn'); }
       qc.invalidateQueries({ queryKey: ['admin-products'] });
       setOpen(false);
-    } catch { toast.error('Lưu thất bại'); } finally { setSaving(false); }
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
   };
 
   const catName = (id?: number) => categories.find((c) => c.id === id)?.name ?? '—';
+
+  const handleDelete = async (product: Product) => {
+    if (!window.confirm(`Xóa món "${product.name}"? Các biến thể của món này cũng sẽ bị ẩn.`)) return;
+    try {
+      await adminMenuApi.deleteProduct(product.id);
+      toast.success('Đã xóa món ăn');
+      qc.invalidateQueries({ queryKey: ['admin-products'] });
+      qc.invalidateQueries({ queryKey: ['admin-variants'] });
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
+  };
 
   return (
     <div>
@@ -95,17 +103,19 @@ export default function AdminProductsPage() {
                     <div className="flex gap-2">
                       <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(p)} title="Sửa"><Pencil size={15} /></button>
                       <button className="btn-icon" style={{ border: 'none' }} onClick={() => navigate(`/admin/product-variants?productId=${p.id}`)} title="Quản lý biến thể"><Settings size={15} /></button>
+                      <button className="btn-icon" style={{ border: 'none', color: 'var(--color-error)' }} onClick={() => handleDelete(p)} title="Xóa"><Trash2 size={15} /></button>
                     </div>
                   </td>
                 </tr>
               ))}
+              <TableFillerRows count={fillerRows} colSpan={4} />
             </tbody>
           </table>
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      {!isLoading && hasPagination && (
+        <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa món ăn' : 'Thêm món ăn'}>

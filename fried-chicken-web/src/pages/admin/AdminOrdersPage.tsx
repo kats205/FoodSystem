@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { adminOrdersApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 
 const STATUS_OPTS = ['', 'PENDING_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY', 'DELIVERING', 'COMPLETED', 'CANCELLED'];
 const STATUS_LABELS: Record<string, string> = {
@@ -16,13 +17,10 @@ const STATUS_CLS: Record<string, string> = {
   COMPLETED: 'badge-completed', CANCELLED: 'badge-cancelled',
 };
 
-const PAGE_SIZE = 10;
-
 export default function AdminOrdersPage() {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
-  const [page, setPage] = useState(1);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['admin-orders', statusFilter, typeFilter],
@@ -32,8 +30,7 @@ export default function AdminOrdersPage() {
     }),
   });
 
-  const paginated = orders.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const totalPages = Math.ceil(orders.length / PAGE_SIZE);
+  const { page, setPage, totalPages, pageItems: paginated, fillerRows, hasPagination } = useAdminPagination(orders);
 
   return (
     <div>
@@ -94,10 +91,11 @@ export default function AdminOrdersPage() {
                 {paginated.length === 0 && (
                   <tr><td colSpan={6} style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-secondary)' }}>Không có đơn hàng</td></tr>
                 )}
+                <TableFillerRows count={fillerRows} colSpan={6} />
               </tbody>
             </table>
           </div>
-          {totalPages > 1 && <div className="mt-4"><Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} /></div>}
+          {hasPagination && <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />}
         </>
       )}
     </div>

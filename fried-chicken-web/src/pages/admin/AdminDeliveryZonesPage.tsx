@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 import type { DeliveryZone } from '../../types';
 
 interface ZoneForm { name: string; shippingFee: string; isActive: boolean; }
@@ -17,13 +18,10 @@ export default function AdminDeliveryZonesPage() {
   const [editing, setEditing] = useState<DeliveryZone | null>(null);
   const [form, setForm] = useState<ZoneForm>(EMPTY);
   const [saving, setSaving] = useState(false);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 10;
 
   const { data: zones = [], isLoading } = useQuery({ queryKey: ['admin-zones'], queryFn: adminMenuApi.getDeliveryZones });
 
-  const totalPages = Math.ceil(zones.length / itemsPerPage);
-  const currentZones = zones.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const { page, setPage, totalPages, pageItems: currentZones, fillerRows, hasPagination } = useAdminPagination(zones);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (z: DeliveryZone) => { setEditing(z); setForm({ name: z.name, shippingFee: String(z.shippingFee), isActive: z.isActive }); setOpen(true); };
@@ -40,7 +38,16 @@ export default function AdminDeliveryZonesPage() {
       else { await adminMenuApi.createDeliveryZone(payload); toast.success('Đã tạo khu vực'); }
       qc.invalidateQueries({ queryKey: ['admin-zones'] });
       setOpen(false);
-    } catch { toast.error('Lưu thất bại'); } finally { setSaving(false); }
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+  };
+
+  const handleDelete = async (zone: DeliveryZone) => {
+    if (!window.confirm(`Xóa khu vực "${zone.name}"?`)) return;
+    try {
+      await adminMenuApi.deleteDeliveryZone(zone.id);
+      toast.success('Đã xóa khu vực giao hàng');
+      qc.invalidateQueries({ queryKey: ['admin-zones'] });
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
   };
 
   return (
@@ -60,16 +67,22 @@ export default function AdminDeliveryZonesPage() {
                   <td className="font-semibold">{z.name}</td>
                   <td className="font-semibold" style={{ color: 'var(--color-primary)' }}>{z.shippingFee.toLocaleString('vi-VN')}đ</td>
                   <td><span className={`badge ${z.isActive ? 'badge-completed' : 'badge-cancelled'}`}>{z.isActive ? 'Hoạt động' : 'Tắt'}</span></td>
-                  <td><button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(z)}><Pencil size={15} /></button></td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(z)} title="Sửa"><Pencil size={15} /></button>
+                      <button className="btn-icon" style={{ border: 'none', color: 'var(--color-error)' }} onClick={() => handleDelete(z)} title="Xóa"><Trash2 size={15} /></button>
+                    </div>
+                  </td>
                 </tr>
               ))}
+              <TableFillerRows count={fillerRows} colSpan={4} />
             </tbody>
           </table>
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      {!isLoading && hasPagination && (
+        <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa khu vực' : 'Thêm khu vực'}>

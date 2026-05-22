@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { adminMenuApi } from '../../api/adminApi';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { Modal } from '../../components/common/Modal';
-import { Pagination } from '../../components/common/Pagination';
+import { AdminTablePagination, TableFillerRows } from '../../components/common/AdminPagination';
+import { useAdminPagination } from '../../components/common/useAdminPagination';
 
 interface Voucher {
   id: number;
@@ -31,16 +32,13 @@ export default function AdminVouchersPage() {
   const [editing, setEditing] = useState<Voucher | null>(null);
   const [form, setForm] = useState<VForm>(EMPTY);
   const [saving, setSaving] = useState(false);
-  const [page, setPage] = useState(1);
-  const itemsPerPage = 10;
 
   const { data: vouchers = [], isLoading } = useQuery<Voucher[]>({
     queryKey: ['admin-vouchers'],
     queryFn: adminMenuApi.getVouchers as () => Promise<Voucher[]>,
   });
 
-  const totalPages = Math.ceil(vouchers.length / itemsPerPage);
-  const currentVouchers = vouchers.slice((page - 1) * itemsPerPage, page * itemsPerPage);
+  const { page, setPage, totalPages, pageItems: currentVouchers, fillerRows, hasPagination } = useAdminPagination(vouchers);
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setOpen(true); };
   const openEdit = (v: Voucher) => {
@@ -75,7 +73,16 @@ export default function AdminVouchersPage() {
       else { await adminMenuApi.createVoucher(payload); toast.success('Đã tạo voucher'); }
       qc.invalidateQueries({ queryKey: ['admin-vouchers'] });
       setOpen(false);
-    } catch { toast.error('Lưu thất bại'); } finally { setSaving(false); }
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); } finally { setSaving(false); }
+  };
+
+  const handleDelete = async (voucher: Voucher) => {
+    if (!window.confirm(`Xóa voucher "${voucher.code}"?`)) return;
+    try {
+      await adminMenuApi.deleteVoucher(voucher.id);
+      toast.success('Đã xóa voucher');
+      qc.invalidateQueries({ queryKey: ['admin-vouchers'] });
+    } catch (err: any) { toast.error(err.response?.data?.message || err.response?.data || ''); }
   };
 
   return (
@@ -99,22 +106,28 @@ export default function AdminVouchersPage() {
                     {new Date(v.startsAt).toLocaleDateString('vi-VN')} → {new Date(v.endsAt).toLocaleDateString('vi-VN')}
                   </td>
                   <td><span className={`badge ${v.status === 'ACTIVE' ? 'badge-completed' : 'badge-cancelled'}`}>{v.status === 'ACTIVE' ? 'Hoạt động' : 'Hết hạn'}</span></td>
-                  <td><button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(v)}><Pencil size={15} /></button></td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn-icon" style={{ border: 'none' }} onClick={() => openEdit(v)} title="Sửa"><Pencil size={15} /></button>
+                      <button className="btn-icon" style={{ border: 'none', color: 'var(--color-error)' }} onClick={() => handleDelete(v)} title="Xóa"><Trash2 size={15} /></button>
+                    </div>
+                  </td>
                 </tr>
               ))}
+              <TableFillerRows count={fillerRows} colSpan={6} />
             </tbody>
           </table>
         </div>
       )}
 
-      {!isLoading && totalPages > 1 && (
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      {!isLoading && hasPagination && (
+        <AdminTablePagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'Sửa voucher' : 'Tạo voucher'}>
-        <div className="flex flex-col gap-3" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <div className="flex gap-3">
-            <div className="flex-1">
+        <div className="flex flex-col gap-3" style={{ maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden', paddingRight: 2 }}>
+          <div className="flex gap-3 flex-wrap">
+            <div className="flex-1" style={{ minWidth: 260 }}>
               <label className="form-label">Mã voucher *</label>
               <input className="form-input" value={form.code} onChange={set('code')} placeholder="SUMMER20" style={{ textTransform: 'uppercase' }} />
             </div>
@@ -127,22 +140,22 @@ export default function AdminVouchersPage() {
             <label className="form-label">Đơn tối thiểu (VNĐ)</label>
             <input className="form-input" type="number" min="0" value={form.minOrderAmount} onChange={set('minOrderAmount')} />
           </div>
-          <div className="flex gap-3">
-            <div className="flex-1">
+          <div className="flex gap-3 flex-wrap">
+            <div className="flex-1" style={{ minWidth: 220 }}>
               <label className="form-label">Bắt đầu *</label>
               <input className="form-input" type="datetime-local" value={form.startsAt} onChange={set('startsAt')} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1" style={{ minWidth: 220 }}>
               <label className="form-label">Kết thúc *</label>
               <input className="form-input" type="datetime-local" value={form.endsAt} onChange={set('endsAt')} />
             </div>
           </div>
-          <div className="flex gap-3">
-            <div className="flex-1">
+          <div className="flex gap-3 flex-wrap">
+            <div className="flex-1" style={{ minWidth: 180 }}>
               <label className="form-label">Tổng lượt dùng</label>
               <input className="form-input" type="number" min="0" value={form.usageLimit} onChange={set('usageLimit')} placeholder="Không giới hạn" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1" style={{ minWidth: 180 }}>
               <label className="form-label">Lượt/người</label>
               <input className="form-input" type="number" min="1" value={form.usageLimitPerUser} onChange={set('usageLimitPerUser')} />
             </div>
