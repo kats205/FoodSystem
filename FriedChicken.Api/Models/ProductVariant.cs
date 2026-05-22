@@ -23,6 +23,8 @@ public partial class ProductVariant
 
     public DateTime? DeletedAt { get; set; }
 
+    public virtual ICollection<ComboItem> ComboItems { get; set; } = new List<ComboItem>();
+
     public virtual Product Product { get; set; } = null!;
 
     public virtual SellableItem SellableItem { get; set; } = null!;

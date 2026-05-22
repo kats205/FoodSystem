@@ -14,6 +14,8 @@ const STATUS_MAP: Record<string, { label: string; cls: string }> = {
   PENDING_CONFIRMATION: { label: 'Chờ xác nhận', cls: 'badge-pending' },
   CONFIRMED: { label: 'Đã xác nhận', cls: 'badge-confirmed' },
   PREPARING: { label: 'Đang chuẩn bị', cls: 'badge-preparing' },
+  READY: { label: 'Sẵn sàng', cls: 'badge-preparing' },
+  DELIVERING: { label: 'Đang giao', cls: 'badge-preparing' },
   COMPLETED: { label: 'Hoàn thành', cls: 'badge-completed' },
   CANCELLED: { label: 'Đã huỷ', cls: 'badge-cancelled' },
 };
@@ -28,9 +30,8 @@ export default function OrderDetailPage() {
   const queryClient = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
-  const [ratingMap, setRatingMap] = useState<Record<number, number>>({});
-  const [submittingRating, setSubmittingRating] = useState<number | null>(null);
-  const [ratedItems, setRatedItems] = useState<Set<number>>(new Set());
+  const [ratingValue, setRatingValue] = useState(0);
+  const [submittingRating, setSubmittingRating] = useState(false);
   const [showItems, setShowItems] = useState(true);
 
   const { data: order, isLoading } = useQuery({
@@ -44,6 +45,12 @@ export default function OrderDetailPage() {
 
   const displayStatus = order.status;
   const statusInfo = STATUS_MAP[displayStatus] ?? { label: displayStatus, cls: 'badge-pending' };
+  const orderItems = order.items ?? [];
+  const ratedStars = orderItems
+    .map((item) => item.rating)
+    .filter((rating): rating is number => rating != null);
+  const isOrderRated = orderItems.length > 0 && ratedStars.length === orderItems.length;
+  const shownRating = isOrderRated ? ratedStars[0] : ratingValue;
 
   const handleCancel = async () => {
     try {
@@ -57,26 +64,27 @@ export default function OrderDetailPage() {
     }
   };
 
-  const handleRate = async (orderItemId: number) => {
-    const star = ratingMap[orderItemId];
-    if (!star) { toast.error('Vui lòng chọn số sao'); return; }
-    setSubmittingRating(orderItemId);
+  const handleRate = async () => {
+    if (!ratingValue) {
+      toast.error('Vui lòng chọn số sao');
+      return;
+    }
+
+    setSubmittingRating(true);
     try {
-      await ratingApi.create({ orderItemId, star });
-      setRatedItems((prev) => new Set(prev).add(orderItemId));
+      await ratingApi.create({ orderId: order.id, star: ratingValue });
       queryClient.invalidateQueries({ queryKey: ['order', id] });
       toast.success('Cảm ơn bạn đã đánh giá!');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: string } }).response?.data;
       toast.error(typeof msg === 'string' ? msg : 'Gửi đánh giá thất bại');
     } finally {
-      setSubmittingRating(null);
+      setSubmittingRating(false);
     }
   };
 
   return (
     <div style={{ maxWidth: '760px', margin: '0 auto', padding: '2rem 1.5rem' }}>
-      {/* Back */}
       <button
         className="flex items-center gap-1 text-sm mb-6"
         style={{ background: 'none', border: 'none', color: 'var(--color-primary)', cursor: 'pointer' }}
@@ -85,7 +93,6 @@ export default function OrderDetailPage() {
         <ChevronLeft size={16} /> Đơn hàng của tôi
       </button>
 
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: 'var(--color-primary-dark)' }}>Đơn #{order.id}</h1>
@@ -100,14 +107,13 @@ export default function OrderDetailPage() {
         <span className={`badge ${statusInfo.cls}`} style={{ fontSize: '0.875rem' }}>{statusInfo.label}</span>
       </div>
 
-      {/* Items */}
       <div className="card mb-4" style={{ padding: '1.25rem' }}>
-        <div 
-          className="flex justify-between items-center cursor-pointer select-none" 
+        <div
+          className="flex justify-between items-center cursor-pointer select-none"
           onClick={() => setShowItems(!showItems)}
         >
           <h2 className="font-bold" style={{ color: 'var(--color-text-primary)' }}>
-            Sản phẩm ({order.items?.length || 0})
+            Sản phẩm ({orderItems.length})
           </h2>
           <div style={{ color: 'var(--color-text-secondary)' }}>
             {showItems ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
@@ -116,7 +122,7 @@ export default function OrderDetailPage() {
 
         {showItems && (
           <div className="mt-3">
-            {order.items?.map((item) => (
+            {orderItems.map((item) => (
               <div key={item.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--color-border)' }}>
                 <div className="flex justify-between">
                   <div>
@@ -126,46 +132,37 @@ export default function OrderDetailPage() {
                     </p>
                   </div>
                   <p className="font-bold" style={{ color: 'var(--color-text-primary)' }}>
-                    {(item.unitPriceSnapshot * item.quantity).toLocaleString('vi-VN')}đ
+                    {(item.lineTotal ?? item.unitPriceSnapshot * item.quantity).toLocaleString('vi-VN')}đ
                   </p>
                 </div>
-
-                {/* Rating for completed orders */}
-                {order.status === 'COMPLETED' && item.sellableItemId && (
-                  <div className="mt-2">
-                    {item.rating != null || ratedItems.has(item.id) ? (
-                      <div className="flex items-center gap-2" style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
-                        <span style={{ color: '#f59e0b', fontSize: '1rem' }}>
-                          {'\u2605'.repeat(item.rating ?? ratingMap[item.id] ?? 0)}
-                          {'\u2606'.repeat(5 - (item.rating ?? ratingMap[item.id] ?? 0))}
-                        </span>
-                        <span>Đã đánh giá</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-3">
-                        <StarRating
-                          value={ratingMap[item.id] ?? 0}
-                          onChange={(star) => setRatingMap((prev) => ({ ...prev, [item.id]: star }))}
-                          size={18}
-                        />
-                        <button
-                          className="btn-secondary btn-sm"
-                          disabled={submittingRating === item.id || !ratingMap[item.id]}
-                          onClick={() => handleRate(item.id)}
-                        >
-                          {submittingRating === item.id ? 'Đang gửi...' : 'Gửi đánh giá'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             ))}
           </div>
         )}
+
+        {order.status === 'COMPLETED' && orderItems.length > 0 && (
+          <div className="mt-4 pt-4 flex items-center gap-3" style={{ borderTop: '1px solid var(--color-border)' }}>
+            {isOrderRated ? (
+              <>
+                <StarRating value={shownRating} size={18} />
+                <span className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>Đã đánh giá</span>
+              </>
+            ) : (
+              <>
+                <StarRating value={ratingValue} onChange={setRatingValue} size={18} />
+                <button
+                  className="btn-secondary btn-sm"
+                  disabled={submittingRating || !ratingValue}
+                  onClick={handleRate}
+                >
+                  {submittingRating ? 'Đang gửi...' : 'Gửi đánh giá'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Amounts */}
       <div className="card mb-4" style={{ padding: '1.25rem' }}>
         <h2 className="font-bold mb-3" style={{ color: 'var(--color-text-primary)' }}>Thanh toán</h2>
         {[
@@ -192,7 +189,6 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Actions */}
       <div className="flex gap-3">
         {displayStatus === 'PENDING_PAYMENT' && (
           <button
@@ -215,7 +211,6 @@ export default function OrderDetailPage() {
         )}
       </div>
 
-      {/* Cancel modal */}
       <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Xác nhận huỷ đơn">
         <p className="text-sm mb-4" style={{ color: 'var(--color-text-secondary)' }}>
           Bạn có chắc chắn muốn huỷ đơn hàng #{order.id} không?

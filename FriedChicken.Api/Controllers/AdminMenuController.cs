@@ -49,6 +49,13 @@ public class AdminMenuController : ControllerBase
         return Ok(result);
     }
 
+    [HttpDelete("categories/{id}")]
+    public async Task<IActionResult> DeleteCategory(long id)
+    {
+        await _adminService.DeleteCategoryAsync(id);
+        return Ok(new { message = "Category deleted." });
+    }
+
     [HttpPost("products")]
     public async Task<IActionResult> CreateProduct([FromBody] CreateProductRequest request)
     {
@@ -61,6 +68,13 @@ public class AdminMenuController : ControllerBase
     {
         var result = await _adminService.UpdateProductAsync(id, request);
         return Ok(result);
+    }
+
+    [HttpDelete("products/{id}")]
+    public async Task<IActionResult> DeleteProduct(long id)
+    {
+        await _adminService.DeleteProductAsync(id);
+        return Ok(new { message = "Product deleted." });
     }
 
     [HttpPost("product-variants")]
@@ -77,6 +91,13 @@ public class AdminMenuController : ControllerBase
         return Ok(result);
     }
 
+    [HttpDelete("product-variants/{id}")]
+    public async Task<IActionResult> DeleteProductVariant(long id)
+    {
+        await _adminService.DeleteProductVariantAsync(id);
+        return Ok(new { message = "Product variant deleted." });
+    }
+
     [HttpPost("combos")]
     public async Task<IActionResult> CreateCombo([FromBody] CreateComboRequest request)
     {
@@ -89,6 +110,20 @@ public class AdminMenuController : ControllerBase
     {
         var result = await _adminService.UpdateComboAsync(id, request);
         return Ok(result);
+    }
+
+    [HttpPut("combos/{id}/availability")]
+    public async Task<IActionResult> SetComboAvailability(long id, [FromBody] SetAvailabilityRequest request)
+    {
+        await _adminService.SetComboAvailabilityAsync(id, request.IsAvailable);
+        return Ok(new { message = "Combo availability updated." });
+    }
+
+    [HttpDelete("combos/{id}")]
+    public async Task<IActionResult> DeleteCombo(long id)
+    {
+        await _adminService.DeleteComboAsync(id);
+        return Ok(new { message = "Combo deleted." });
     }
 
     [HttpPost("delivery-zones")]
@@ -105,6 +140,13 @@ public class AdminMenuController : ControllerBase
         return Ok(result);
     }
 
+    [HttpDelete("delivery-zones/{id}")]
+    public async Task<IActionResult> DeleteDeliveryZone(long id)
+    {
+        await _adminService.DeleteDeliveryZoneAsync(id);
+        return Ok(new { message = "Delivery zone deleted." });
+    }
+
     [HttpPost("vouchers")]
     public async Task<IActionResult> CreateVoucher([FromBody] CreateVoucherRequest request)
     {
@@ -117,5 +159,12 @@ public class AdminMenuController : ControllerBase
     {
         var result = await _adminService.UpdateVoucherAsync(id, request);
         return Ok(result);
+    }
+
+    [HttpDelete("vouchers/{id}")]
+    public async Task<IActionResult> DeleteVoucher(long id)
+    {
+        await _adminService.DeleteVoucherAsync(id);
+        return Ok(new { message = "Voucher deleted." });
     }
 }

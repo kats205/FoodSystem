@@ -246,7 +246,7 @@ public partial class FriedChickenDbContext : DbContext
 
             entity.HasIndex(e => e.ProductId, "ix_combo_items_product_id");
 
-            entity.HasIndex(e => new { e.ComboId, e.ProductId }, "uq_combo_items_combo_product").IsUnique();
+            entity.HasIndex(e => e.ProductVariantId, "ix_combo_items_product_variant_id");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.ComboId).HasColumnName("combo_id");
@@ -255,6 +255,7 @@ public partial class FriedChickenDbContext : DbContext
                 .HasDefaultValueSql("(sysutcdatetime())")
                 .HasColumnName("created_at");
             entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ProductVariantId).HasColumnName("product_variant_id");
             entity.Property(e => e.Quantity).HasColumnName("quantity");
             entity.Property(e => e.UpdatedAt)
                 .HasPrecision(0)
@@ -270,6 +271,10 @@ public partial class FriedChickenDbContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_combo_items_products");
+
+            entity.HasOne(d => d.ProductVariant).WithMany(p => p.ComboItems)
+                .HasForeignKey(d => d.ProductVariantId)
+                .HasConstraintName("fk_combo_items_product_variants");
         });
 
         modelBuilder.Entity<DeliveryZone>(entity =>

@@ -11,6 +11,8 @@ public partial class ComboItem
 
     public long ProductId { get; set; }
 
+    public long? ProductVariantId { get; set; }
+
     public int Quantity { get; set; }
 
     public DateTime CreatedAt { get; set; }
@@ -20,4 +22,6 @@ public partial class ComboItem
     public virtual Combo Combo { get; set; } = null!;
 
     public virtual Product Product { get; set; } = null!;
+
+    public virtual ProductVariant? ProductVariant { get; set; }
 }

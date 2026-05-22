@@ -22,34 +22,52 @@ public class RatingService : IRatingService
 
     public async Task<bool> CreateRatingAsync(long userId, CreateRatingRequest request)
     {
-        var orderItem = await _context.OrderItems
-            .Include(oi => oi.Order)
-            .ThenInclude(o => o.Payment)
-            .Include(oi => oi.Rating) // Tải cả rating hiện tại (nếu có)
-            .FirstOrDefaultAsync(oi => oi.Id == request.OrderItemId);
+        var orderId = request.OrderId;
+        if (!orderId.HasValue && request.OrderItemId.HasValue)
+        {
+            orderId = await _context.OrderItems
+                .Where(oi => oi.Id == request.OrderItemId.Value)
+                .Select(oi => (long?)oi.OrderId)
+                .FirstOrDefaultAsync();
+        }
 
-        if (orderItem == null)
-            throw new KeyNotFoundException("Không tìm thấy sản phẩm trong đơn hàng.");
+        if (!orderId.HasValue)
+            throw new KeyNotFoundException("Không tìm thấy đơn hàng cần đánh giá.");
 
-        if (orderItem.Order.UserId != userId)
+        var order = await _context.Orders
+            .Include(o => o.Payment)
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Rating)
+            .FirstOrDefaultAsync(o => o.Id == orderId.Value);
+
+        if (order == null)
+            throw new KeyNotFoundException("Không tìm thấy đơn hàng cần đánh giá.");
+
+        if (order.UserId != userId)
             throw new UnauthorizedAccessException("Bạn không có quyền đánh giá đơn hàng này.");
 
-        if (orderItem.Order.Status != "COMPLETED")
+        if (order.Status != "COMPLETED")
             throw new InvalidOperationException("Chỉ có thể đánh giá khi đơn hàng đã hoàn tất (COMPLETED).");
 
-        if (orderItem.Order.Payment == null || orderItem.Order.Payment.Status != "PAID")
+        if (order.Payment == null || order.Payment.Status != "PAID")
             throw new InvalidOperationException("Đơn hàng chưa được thanh toán thành công.");
 
-        if (orderItem.Rating != null)
-            throw new InvalidOperationException("Sản phẩm này đã được đánh giá.");
+        if (order.OrderItems.Count == 0)
+            throw new InvalidOperationException("Đơn hàng không có sản phẩm để đánh giá.");
 
-        var rating = new Rating
+        var unratedItems = order.OrderItems.Where(oi => oi.Rating == null).ToList();
+        if (unratedItems.Count == 0)
+            throw new InvalidOperationException("Đơn hàng này đã được đánh giá.");
+
+        foreach (var item in unratedItems)
         {
-            OrderItemId = request.OrderItemId,
-            Star = request.Star
-        };
+            _context.Ratings.Add(new Rating
+            {
+                OrderItemId = item.Id,
+                Star = request.Star
+            });
+        }
 
-        _context.Ratings.Add(rating);
         await _context.SaveChangesAsync();
         return true;
     }
@@ -61,7 +79,6 @@ public class RatingService : IRatingService
 
         if (summary == null)
         {
-            // Trả về mặc định nếu chưa có đánh giá nào
             return new RatingSummaryDto
             {
                 SellableItemId = sellableItemId,

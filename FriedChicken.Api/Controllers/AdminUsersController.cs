@@ -23,6 +23,19 @@ public class AdminUsersController : ControllerBase
         return Ok(await _adminUserService.GetUsersAsync());
     }
 
+    [HttpPost]
+    public async Task<ActionResult<AdminUserDto>> CreateUser([FromBody] CreateAdminUserRequest request)
+    {
+        try
+        {
+            return Ok(await _adminUserService.CreateUserAsync(request));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     [HttpPut("{id}/lock")]
     public async Task<IActionResult> LockUser(long id)
     {
@@ -44,6 +57,20 @@ public class AdminUsersController : ControllerBase
         {
             await _adminUserService.UnlockUserAsync(id);
             return Ok(new { message = "Đã mở khóa người dùng." });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteUser(long id)
+    {
+        try
+        {
+            await _adminUserService.DeleteUserAsync(id);
+            return Ok(new { message = "ÄÃ£ xÃ³a ngÆ°á»i dÃ¹ng." });
         }
         catch (KeyNotFoundException ex)
         {

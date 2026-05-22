@@ -4,7 +4,8 @@ namespace FriedChicken.Api.DTOs.Ratings;
 
 public class CreateRatingRequest
 {
-    [Required] public long OrderItemId { get; set; }
+    public long? OrderId { get; set; }
+    public long? OrderItemId { get; set; }
     [Required] [Range(1, 5)] public byte Star { get; set; }
 }
 

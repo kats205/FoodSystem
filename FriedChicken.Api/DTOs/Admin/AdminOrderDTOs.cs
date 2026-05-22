@@ -22,3 +22,13 @@ public class AdminUserDto
     public string Status { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }
+
+public class CreateAdminUserRequest
+{
+    [Required] public string FullName { get; set; } = string.Empty;
+    [Required] [EmailAddress] public string Email { get; set; } = string.Empty;
+    [Required] [MinLength(6)] public string Password { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? DefaultAddress { get; set; }
+    [Required] public string Role { get; set; } = "USER";
+}

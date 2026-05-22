@@ -29,6 +29,7 @@ public class OrderService : IOrderService
     {
         var orders = await _context.Orders
             .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Rating)
             .Include(o => o.Voucher)
             .Include(o => o.Payment)
             .Where(o => o.UserId == userId)
@@ -42,6 +43,7 @@ public class OrderService : IOrderService
     {
         var order = await _context.Orders
             .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Rating)
             .Include(o => o.Voucher)
             .Include(o => o.Payment)
             .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
@@ -115,7 +117,8 @@ public class OrderService : IOrderService
                 ItemTypeSnapshot = i.ItemTypeSnapshot,
                 UnitPriceSnapshot = i.UnitPriceSnapshot,
                 Quantity = i.Quantity,
-                LineTotal = i.LineTotal
+                LineTotal = i.LineTotal,
+                Rating = i.Rating?.Star
             }).ToList()
         };
     }

@@ -48,6 +48,9 @@ public class ComboDto
 public class ComboItemDto
 {
     public long ProductId { get; set; }
+    public long? ProductVariantId { get; set; }
     public string ProductName { get; set; } = string.Empty;
+    public string? Size { get; set; }
+    public string? Sauce { get; set; }
     public int Quantity { get; set; }
 }

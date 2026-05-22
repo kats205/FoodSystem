@@ -73,9 +73,12 @@ public class MenuService : IMenuService
     public async Task<List<ComboDto>> GetActiveCombosAsync()
     {
         var combos = await _context.Combos
+            .Include(c => c.SellableItem)
             .Include(c => c.ComboItems)
                 .ThenInclude(ci => ci.Product)
-            .Where(c => c.DeletedAt == null)
+            .Include(c => c.ComboItems)
+                .ThenInclude(ci => ci.ProductVariant)
+            .Where(c => c.DeletedAt == null && c.SellableItem.IsActive && c.SellableItem.DeletedAt == null)
             .ToListAsync();
 
         // Note: Combos use SellableItemId for rating view
@@ -95,7 +98,10 @@ public class MenuService : IMenuService
             Items = c.ComboItems.Select(ci => new ComboItemDto
             {
                 ProductId = ci.ProductId,
+                ProductVariantId = ci.ProductVariantId,
                 ProductName = ci.Product.Name,
+                Size = ci.ProductVariant?.Size,
+                Sauce = ci.ProductVariant?.Sauce,
                 Quantity = ci.Quantity
             }).ToList()
         }).ToList();
@@ -137,9 +143,12 @@ public class MenuService : IMenuService
     public async Task<ComboDto?> GetComboByIdAsync(long id)
     {
         var c = await _context.Combos
+            .Include(c => c.SellableItem)
             .Include(c => c.ComboItems)
                 .ThenInclude(ci => ci.Product)
-            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
+            .Include(c => c.ComboItems)
+                .ThenInclude(ci => ci.ProductVariant)
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null && c.SellableItem.IsActive && c.SellableItem.DeletedAt == null);
 
         if (c == null) return null;
 
@@ -158,7 +167,10 @@ public class MenuService : IMenuService
             Items = c.ComboItems.Select(ci => new ComboItemDto
             {
                 ProductId = ci.ProductId,
+                ProductVariantId = ci.ProductVariantId,
                 ProductName = ci.Product.Name,
+                Size = ci.ProductVariant?.Size,
+                Sauce = ci.ProductVariant?.Sauce,
                 Quantity = ci.Quantity
             }).ToList()
         };

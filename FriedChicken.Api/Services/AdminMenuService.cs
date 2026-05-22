@@ -18,17 +18,24 @@ public interface IAdminMenuService
 
     Task<Combo> CreateComboAsync(CreateComboRequest request);
     Task<Combo> UpdateComboAsync(long id, CreateComboRequest request);
+    Task<bool> SetComboAvailabilityAsync(long id, bool isAvailable);
 
     Task<DeliveryZone> CreateDeliveryZoneAsync(CreateDeliveryZoneRequest request);
     Task<DeliveryZone> UpdateDeliveryZoneAsync(long id, CreateDeliveryZoneRequest request);
 
     Task<Voucher> CreateVoucherAsync(CreateVoucherRequest request);
     Task<Voucher> UpdateVoucherAsync(long id, CreateVoucherRequest request);
+    Task<bool> DeleteCategoryAsync(long id);
+    Task<bool> DeleteProductAsync(long id);
+    Task<bool> DeleteProductVariantAsync(long id);
+    Task<bool> DeleteComboAsync(long id);
+    Task<bool> DeleteDeliveryZoneAsync(long id);
+    Task<bool> DeleteVoucherAsync(long id);
 
     Task<List<Category>> GetCategoriesAsync();
     Task<List<Product>> GetProductsAsync();
     Task<List<ProductVariant>> GetProductVariantsAsync(long? productId);
-    Task<List<Combo>> GetCombosAsync();
+    Task<List<ComboDto>> GetCombosAsync();
     Task<List<DeliveryZone>> GetDeliveryZonesAsync();
     Task<List<Voucher>> GetVouchersAsync();
 }
@@ -171,15 +178,7 @@ public class AdminMenuService : IAdminMenuService
             _context.Combos.Add(combo);
             await _context.SaveChangesAsync();
 
-            foreach (var item in request.Items)
-            {
-                _context.ComboItems.Add(new ComboItem
-                {
-                    ComboId = combo.Id,
-                    ProductId = item.ProductId,
-                    Quantity = item.Quantity
-                });
-            }
+            await AddComboItemsAsync(combo.Id, request.Items);
             await _context.SaveChangesAsync();
             
             await transaction.CommitAsync();
@@ -211,15 +210,7 @@ public class AdminMenuService : IAdminMenuService
 
             _context.ComboItems.RemoveRange(combo.ComboItems);
             
-            foreach (var item in request.Items)
-            {
-                _context.ComboItems.Add(new ComboItem
-                {
-                    ComboId = combo.Id,
-                    ProductId = item.ProductId,
-                    Quantity = item.Quantity
-                });
-            }
+            await AddComboItemsAsync(combo.Id, request.Items);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -230,6 +221,21 @@ public class AdminMenuService : IAdminMenuService
             await transaction.RollbackAsync();
             throw;
         }
+    }
+
+    public async Task<bool> SetComboAvailabilityAsync(long id, bool isAvailable)
+    {
+        var combo = await _context.Combos
+            .Include(c => c.SellableItem)
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
+
+        if (combo == null) throw new KeyNotFoundException("Combo not found.");
+
+        combo.SellableItem.IsActive = isAvailable;
+        combo.SellableItem.UpdatedAt = DateTime.UtcNow;
+        combo.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<DeliveryZone> CreateDeliveryZoneAsync(CreateDeliveryZoneRequest request)
@@ -296,20 +302,213 @@ public class AdminMenuService : IAdminMenuService
         return voucher;
     }
 
-    public Task<List<Category>> GetCategoriesAsync() => _context.Categories.ToListAsync();
+    public Task<List<Category>> GetCategoriesAsync() => _context.Categories
+        .Where(c => c.DeletedAt == null)
+        .OrderByDescending(c => c.CreatedAt)
+        .ToListAsync();
     
-    public Task<List<Product>> GetProductsAsync() => _context.Products.ToListAsync();
+    public Task<List<Product>> GetProductsAsync() => _context.Products
+        .Where(p => p.DeletedAt == null)
+        .OrderByDescending(p => p.CreatedAt)
+        .ToListAsync();
     
     public Task<List<ProductVariant>> GetProductVariantsAsync(long? productId)
     {
-        var query = _context.ProductVariants.AsQueryable();
+        var query = _context.ProductVariants
+            .Where(v => v.DeletedAt == null)
+            .AsQueryable();
         if (productId.HasValue) query = query.Where(v => v.ProductId == productId.Value);
-        return query.ToListAsync();
+        return query.OrderByDescending(v => v.CreatedAt).ToListAsync();
     }
     
-    public Task<List<Combo>> GetCombosAsync() => _context.Combos.Include(c => c.ComboItems).ToListAsync();
+    public async Task<List<ComboDto>> GetCombosAsync()
+    {
+        var combos = await _context.Combos
+            .Include(c => c.SellableItem)
+            .Include(c => c.ComboItems)
+                .ThenInclude(ci => ci.Product)
+            .Include(c => c.ComboItems)
+                .ThenInclude(ci => ci.ProductVariant)
+            .Where(c => c.DeletedAt == null)
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync();
+
+        return combos.Select(c => new ComboDto
+        {
+            Id = c.Id,
+            SellableItemId = c.SellableItemId,
+            Name = c.Name,
+            Description = c.Description,
+            Price = c.Price,
+            ImageUrl = c.ImageUrl,
+            IsAvailable = c.DeletedAt == null && c.SellableItem.IsActive,
+            Items = c.ComboItems.Select(ci => new ComboItemDto
+            {
+                ProductId = ci.ProductId,
+                ProductName = ci.Product.Name,
+                ProductVariantId = ci.ProductVariantId,
+                Size = ci.ProductVariant?.Size,
+                Sauce = ci.ProductVariant?.Sauce,
+                Quantity = ci.Quantity
+            }).ToList()
+        }).ToList();
+    }
     
-    public Task<List<DeliveryZone>> GetDeliveryZonesAsync() => _context.DeliveryZones.ToListAsync();
+    public Task<List<DeliveryZone>> GetDeliveryZonesAsync() => _context.DeliveryZones
+        .Where(z => z.DeletedAt == null)
+        .OrderByDescending(z => z.CreatedAt)
+        .ToListAsync();
     
-    public Task<List<Voucher>> GetVouchersAsync() => _context.Vouchers.ToListAsync();
+    public Task<List<Voucher>> GetVouchersAsync() => _context.Vouchers
+        .Where(v => v.DeletedAt == null)
+        .OrderByDescending(v => v.CreatedAt)
+        .ToListAsync();
+
+    public async Task<bool> DeleteCategoryAsync(long id)
+    {
+        var category = await _context.Categories
+            .Include(c => c.Products)
+                .ThenInclude(p => p.ProductVariants)
+                    .ThenInclude(v => v.SellableItem)
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
+
+        if (category == null) throw new KeyNotFoundException("Category not found.");
+
+        var now = DateTime.UtcNow;
+        category.IsActive = false;
+        category.DeletedAt = now;
+        category.UpdatedAt = now;
+
+        foreach (var product in category.Products.Where(p => p.DeletedAt == null))
+            SoftDeleteProduct(product, now);
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteProductAsync(long id)
+    {
+        var product = await _context.Products
+            .Include(p => p.ProductVariants)
+                .ThenInclude(v => v.SellableItem)
+            .FirstOrDefaultAsync(p => p.Id == id && p.DeletedAt == null);
+
+        if (product == null) throw new KeyNotFoundException("Product not found.");
+
+        SoftDeleteProduct(product, DateTime.UtcNow);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteProductVariantAsync(long id)
+    {
+        var variant = await _context.ProductVariants
+            .Include(v => v.SellableItem)
+            .FirstOrDefaultAsync(v => v.Id == id && v.DeletedAt == null);
+
+        if (variant == null) throw new KeyNotFoundException("ProductVariant not found.");
+
+        SoftDeleteVariant(variant, DateTime.UtcNow);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteComboAsync(long id)
+    {
+        var combo = await _context.Combos
+            .Include(c => c.SellableItem)
+            .FirstOrDefaultAsync(c => c.Id == id && c.DeletedAt == null);
+
+        if (combo == null) throw new KeyNotFoundException("Combo not found.");
+
+        var now = DateTime.UtcNow;
+        combo.DeletedAt = now;
+        combo.UpdatedAt = now;
+        combo.SellableItem.IsActive = false;
+        combo.SellableItem.DeletedAt = now;
+        combo.SellableItem.UpdatedAt = now;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteDeliveryZoneAsync(long id)
+    {
+        var zone = await _context.DeliveryZones.FirstOrDefaultAsync(z => z.Id == id && z.DeletedAt == null);
+        if (zone == null) throw new KeyNotFoundException("DeliveryZone not found.");
+
+        zone.IsActive = false;
+        zone.DeletedAt = DateTime.UtcNow;
+        zone.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteVoucherAsync(long id)
+    {
+        var voucher = await _context.Vouchers.FirstOrDefaultAsync(v => v.Id == id && v.DeletedAt == null);
+        if (voucher == null) throw new KeyNotFoundException("Voucher not found.");
+
+        voucher.Status = "INACTIVE";
+        voucher.DeletedAt = DateTime.UtcNow;
+        voucher.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    private async Task AddComboItemsAsync(long comboId, List<ComboItemRequest> items)
+    {
+        if (items.Count == 0)
+            throw new InvalidOperationException("Combo must contain at least one item.");
+
+        foreach (var item in items)
+        {
+            if (item.Quantity <= 0)
+                throw new InvalidOperationException("Combo item quantity must be greater than zero.");
+
+            long productId = item.ProductId;
+            if (item.ProductVariantId.HasValue)
+            {
+                var variant = await _context.ProductVariants
+                    .FirstOrDefaultAsync(v => v.Id == item.ProductVariantId.Value && v.DeletedAt == null);
+                if (variant == null)
+                    throw new KeyNotFoundException("ProductVariant not found.");
+
+                productId = variant.ProductId;
+            }
+            else if (productId <= 0 || !await _context.Products.AnyAsync(p => p.Id == productId && p.DeletedAt == null))
+            {
+                throw new KeyNotFoundException("Product not found.");
+            }
+
+            _context.ComboItems.Add(new ComboItem
+            {
+                ComboId = comboId,
+                ProductId = productId,
+                ProductVariantId = item.ProductVariantId,
+                Quantity = item.Quantity
+            });
+        }
+    }
+
+    private static void SoftDeleteProduct(Product product, DateTime now)
+    {
+        product.IsAvailable = false;
+        product.DeletedAt = now;
+        product.UpdatedAt = now;
+
+        foreach (var variant in product.ProductVariants.Where(v => v.DeletedAt == null))
+            SoftDeleteVariant(variant, now);
+    }
+
+    private static void SoftDeleteVariant(ProductVariant variant, DateTime now)
+    {
+        variant.DeletedAt = now;
+        variant.UpdatedAt = now;
+        variant.SellableItem.IsActive = false;
+        variant.SellableItem.DeletedAt = now;
+        variant.SellableItem.UpdatedAt = now;
+    }
 }

@@ -135,6 +135,7 @@ CREATE TABLE dbo.combo_items (
     id BIGINT IDENTITY(1,1) NOT NULL,
     combo_id BIGINT NOT NULL,
     product_id BIGINT NOT NULL,
+    product_variant_id BIGINT NULL,
     quantity INT NOT NULL,
     created_at DATETIME2(0) NOT NULL CONSTRAINT df_combo_items_created_at DEFAULT (SYSUTCDATETIME()),
     updated_at DATETIME2(0) NOT NULL CONSTRAINT df_combo_items_updated_at DEFAULT (SYSUTCDATETIME()),
@@ -142,7 +143,7 @@ CREATE TABLE dbo.combo_items (
     CONSTRAINT pk_combo_items PRIMARY KEY (id),
     CONSTRAINT fk_combo_items_combos FOREIGN KEY (combo_id) REFERENCES dbo.combos(id),
     CONSTRAINT fk_combo_items_products FOREIGN KEY (product_id) REFERENCES dbo.products(id),
-    CONSTRAINT uq_combo_items_combo_product UNIQUE (combo_id, product_id),
+    CONSTRAINT fk_combo_items_product_variants FOREIGN KEY (product_variant_id) REFERENCES dbo.product_variants(id),
     CONSTRAINT ck_combo_items_quantity CHECK (quantity > 0)
 );
 GO
@@ -480,6 +481,7 @@ CREATE INDEX ix_combos_sellable_item_id ON dbo.combos(sellable_item_id);
 
 CREATE INDEX ix_combo_items_combo_id ON dbo.combo_items(combo_id);
 CREATE INDEX ix_combo_items_product_id ON dbo.combo_items(product_id);
+CREATE INDEX ix_combo_items_product_variant_id ON dbo.combo_items(product_variant_id);
 
 CREATE INDEX ix_cart_items_cart_id ON dbo.cart_items(cart_id);
 CREATE INDEX ix_cart_items_sellable_item_id ON dbo.cart_items(sellable_item_id);

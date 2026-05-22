@@ -19,6 +19,7 @@ public class OrderItemDto
     public decimal UnitPriceSnapshot { get; set; }
     public int Quantity { get; set; }
     public decimal? LineTotal { get; set; }
+    public byte? Rating { get; set; }
 }
 
 public class OrderDto
@@ -40,4 +41,3 @@ public class OrderDto
     
     public List<OrderItemDto> Items { get; set; } = new();
 }
-
